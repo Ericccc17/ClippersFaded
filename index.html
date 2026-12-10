@@ -204,6 +204,16 @@
             <span class="w-2 h-2 rounded-full bg-zinc-300"></span>
             <span>Daily Archives History</span>
           </button>
+
+          <button type="button" onclick="switchTab('inventory')" id="nav-inventory" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-zinc-600 hover:bg-zinc-100 transition">
+            <span class="w-2 h-2 rounded-full bg-zinc-300"></span>
+            <span>Shop Inventory</span>
+          </button>
+
+          <button type="button" onclick="switchTab('time-clock')" id="nav-time-clock" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-zinc-600 hover:bg-zinc-100 transition">
+            <span class="w-2 h-2 rounded-full bg-zinc-300"></span>
+            <span>Barber Time In / Out</span>
+          </button>
         </nav>
       </div>
 
@@ -326,6 +336,40 @@
             </div>
           </div>
 
+          <!-- Optional Inventory Item Used or Sold -->
+          <div class="p-4 rounded-2xl bg-zinc-50 border border-zinc-200 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-zinc-500">4. Inventory Item (Optional — Sold or Used for Customer)</label>
+              <span class="text-[11px] text-zinc-400">Auto-fills item price when Sold</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+              <select id="txInventoryItem" onchange="handleTxInventoryChange(true)"
+                class="sm:col-span-6 px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm text-obsidian focus:outline-none focus:border-obsidian">
+                <option value="">None (Service only)</option>
+              </select>
+
+              <select id="txInventoryMode" onchange="handleTxInventoryChange(true)"
+                class="sm:col-span-4 px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm text-obsidian focus:outline-none focus:border-obsidian">
+                <option value="used">Ginamit (Used for Customer)</option>
+                <option value="sold">Sold (Benta sa Customer)</option>
+              </select>
+
+              <input id="txInventoryQty" type="number" min="1" value="1" oninput="handleTxInventoryChange(true)" placeholder="Qty"
+                class="sm:col-span-2 px-3 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm text-obsidian focus:outline-none focus:border-obsidian" />
+            </div>
+
+            <div id="txSoldPriceBox" class="hidden pt-1">
+              <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-gold/40 bg-gold-pale/60">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-gold-dark">
+                  Sold Item Price (Auto-Computed • Locked)
+                </span>
+                <span id="txSoldPriceDisplay" class="text-sm font-bold text-obsidian font-mono">₱0</span>
+              </div>
+              <input id="txSoldPrice" type="hidden" value="0" />
+            </div>
+          </div>
+
           <!-- Optional Note / Tip -->
           <div>
             <label class="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2">Optional Note (e.g. Walk-in / Promo)</label>
@@ -367,6 +411,7 @@
                     <th class="py-3 px-3">Time</th>
                     <th class="py-3 px-3">Barber</th>
                     <th class="py-3 px-3">Service</th>
+                    <th class="py-3 px-3">Inventory</th>
                     <th class="py-3 px-3">Payment</th>
                     <th class="py-3 px-3 text-right">Amount</th>
                     <th class="py-3 px-3 text-right">Barber Cut</th>
@@ -409,6 +454,64 @@
                   </tr>
                 </thead>
                 <tbody id="archiveTableBody" class="divide-y divide-zinc-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 5: SHOP INVENTORY (ADD, RESTOCK, PRICE & DELETE ITEMS) -->
+        <div id="panel-inventory" class="tab-panel hidden max-w-5xl mx-auto space-y-6">
+          <div class="bg-white rounded-2xl border border-zinc-200 p-6 shadow-2xs space-y-5">
+            <div class="flex items-center justify-between border-b border-zinc-100 pb-4">
+              <div>
+                <h3 class="text-base font-bold text-obsidian">Barbershop Inventory</h3>
+                <p class="text-xs text-zinc-500">Add items with prices, restock supplies, track used/sold items, or delete items.</p>
+              </div>
+              <span id="inventoryTotalBadge" class="px-3 py-1 rounded-full bg-gold-pale text-gold-dark text-xs font-semibold border gold-border">0 Items</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 bg-zinc-50 p-4 rounded-2xl border border-zinc-200">
+              <input id="invItemName" type="text" placeholder="Item Name (e.g. Pomade, Razor Blades, Neck Strips)"
+                class="sm:col-span-5 px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm focus:outline-none focus:border-obsidian" />
+              <input id="invItemQty" type="number" min="0" placeholder="Stock Qty"
+                class="sm:col-span-2 px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm focus:outline-none focus:border-obsidian" />
+              <input id="invItemPrice" type="number" min="0" step="1" placeholder="Price (₱)"
+                class="sm:col-span-2 px-3.5 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm focus:outline-none focus:border-obsidian" />
+              <button type="button" onclick="addInventoryItem()"
+                class="sm:col-span-3 py-2.5 px-4 rounded-xl bg-obsidian hover:bg-zinc-800 text-white text-xs font-bold uppercase tracking-wider transition">
+                + Add Item
+              </button>
+            </div>
+
+            <div id="inventoryItemsList" class="divide-y divide-zinc-100 border border-zinc-200 rounded-2xl overflow-hidden"></div>
+          </div>
+        </div>
+
+        <!-- PANEL 6: BARBER TIME IN / OUT (SEPARATE TAB) -->
+        <div id="panel-time-clock" class="tab-panel hidden max-w-5xl mx-auto space-y-6">
+          <div class="bg-white rounded-2xl border border-zinc-200 p-6 shadow-2xs space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 pb-4">
+              <div>
+                <h3 class="text-base font-bold text-obsidian">Barber Time In &amp; Time Out</h3>
+                <p class="text-xs text-zinc-500">Tap Time In when a barber arrives and Time Out when their shift ends.</p>
+              </div>
+              <span id="timeClockDateBadge" class="text-xs font-semibold text-zinc-600 bg-zinc-100 px-3 py-1 rounded-full"></span>
+            </div>
+
+            <div id="barberTimeClockCards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+            <div class="overflow-x-auto custom-scroll border border-zinc-200 rounded-2xl">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-zinc-200 bg-zinc-50 text-[11px] uppercase tracking-wider text-zinc-400">
+                    <th class="py-3 px-3">Barber</th>
+                    <th class="py-3 px-3">Time In</th>
+                    <th class="py-3 px-3">Time Out</th>
+                    <th class="py-3 px-3">Hours</th>
+                    <th class="py-3 px-3">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="barberTimeLogBody" class="divide-y divide-zinc-100 text-sm"></tbody>
               </table>
             </div>
           </div>
@@ -544,6 +647,36 @@
     }
     window.getTodayDateKey = getTodayDateKey;
 
+    function loadInventoryLocal() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('cf_inventory_v1'));
+        return Array.isArray(saved) ? saved : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveInventoryLocal() {
+      try {
+        localStorage.setItem('cf_inventory_v1', JSON.stringify(window.appState.inventory || []));
+      } catch (_) {}
+    }
+
+    function loadTimeLogsLocal() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('cf_timelogs_v1'));
+        return Array.isArray(saved) ? saved : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveTimeLogsLocal() {
+      try {
+        localStorage.setItem('cf_timelogs_v1', JSON.stringify(window.appState.timeLogs || []));
+      } catch (_) {}
+    }
+
     window.appState = {
       currentUser: loadSavedSession(),
       barbers: [
@@ -554,6 +687,8 @@
       transactions: [],
       expenses: [],
       archives: [],
+      inventory: loadInventoryLocal(),
+      timeLogs: loadTimeLogsLocal(),
       selectedBarberId: 'default-kuya-ben',
       selectedServiceId: DEFAULT_SERVICES[0].id,
       selectedPayment: 'Cash',
@@ -703,7 +838,9 @@
         'quick-log': 'Quick Log',
         'commission': 'Barber Shop Commission Breakdown',
         'transactions': "Today's Transaction Log",
-        'archives': 'Daily Archives History'
+        'archives': 'Daily Archives History',
+        'inventory': 'Shop Inventory',
+        'time-clock': 'Barber Time In / Out'
       };
       document.getElementById('pageTitle').textContent = titles[tab] || 'Quick Log';
 
@@ -814,6 +951,335 @@
     }
     window.renderSelectors = renderSelectors;
 
+    /* INVENTORY FUNCTIONS (ADD WITH PRICE, EDIT PRICE, RESTOCK, DELETE) */
+    async function addInventoryItem() {
+      const nameEl = document.getElementById('invItemName');
+      const qtyEl = document.getElementById('invItemQty');
+      const priceEl = document.getElementById('invItemPrice');
+      const name = nameEl.value.trim();
+      const qty = parseInt(qtyEl.value, 10);
+      const price = priceEl && priceEl.value !== '' ? Number(priceEl.value) : 0;
+
+      if (!name || Number.isNaN(qty) || qty < 0) {
+        return showToast('Enter valid item name and quantity.');
+      }
+      if (Number.isNaN(price) || price < 0) {
+        return showToast('Enter a valid item price (0 or higher).');
+      }
+
+      const itemData = {
+        name,
+        stock: qty,
+        price,
+        usedCount: 0,
+        soldCount: 0,
+        updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+
+      if (window.appState.cloudReady && window.appState.cloudHandlers && window.appState.cloudHandlers.addInventoryItem) {
+        await window.appState.cloudHandlers.addInventoryItem(itemData);
+      } else {
+        window.appState.inventory.unshift({ id: 'inv-' + Date.now(), ...itemData });
+        saveInventoryLocal();
+        renderInventoryPanel();
+      }
+
+      nameEl.value = '';
+      qtyEl.value = '';
+      if (priceEl) priceEl.value = '';
+      showToast(`${name} (${formatCurrency(price)}) added to inventory.`);
+    }
+
+    async function editInventoryPrice(itemId) {
+      if (!verifyOwnerAction('Edit Inventory Item Price')) return;
+      const item = (window.appState.inventory || []).find(i => i.id === itemId);
+      if (!item) return;
+      const nextPrice = prompt(`New price (₱) for "${item.name}":`, Number(item.price || 0));
+      if (nextPrice === null) return;
+      const num = Number(nextPrice);
+      if (Number.isNaN(num) || num < 0) return showToast('Enter a valid price (0 or higher).');
+
+      const updatedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      if (window.appState.cloudReady && window.appState.cloudHandlers && window.appState.cloudHandlers.updateInventoryItem) {
+        await window.appState.cloudHandlers.updateInventoryItem(itemId, { price: num, updatedAt });
+      } else {
+        item.price = num;
+        item.updatedAt = updatedAt;
+        saveInventoryLocal();
+        renderInventoryPanel();
+      }
+      showToast(`Updated price of ${item.name} to ${formatCurrency(num)}.`);
+    }
+
+    async function restockInventoryItem(itemId) {
+      const item = (window.appState.inventory || []).find(i => i.id === itemId);
+      if (!item) return;
+      const inputEl = document.getElementById(`restock-qty-${itemId}`);
+      const addQty = inputEl ? parseInt(inputEl.value, 10) : 1;
+      const qtyToAdd = Number.isNaN(addQty) || addQty <= 0 ? 1 : addQty;
+      const newStock = Number(item.stock || 0) + qtyToAdd;
+
+      if (window.appState.cloudReady && window.appState.cloudHandlers && window.appState.cloudHandlers.updateInventoryItem) {
+        await window.appState.cloudHandlers.updateInventoryItem(itemId, {
+          stock: newStock,
+          updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+      } else {
+        item.stock = newStock;
+        item.updatedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        saveInventoryLocal();
+        renderInventoryPanel();
+      }
+      showToast(`Restocked +${qtyToAdd} ${item.name} (Total: ${newStock}).`);
+    }
+
+    async function deleteInventoryItem(itemId) {
+      if (!verifyOwnerAction('Delete Inventory Item')) return;
+      if (!confirm('Delete this item from inventory?')) return;
+
+      if (window.appState.cloudReady && window.appState.cloudHandlers && window.appState.cloudHandlers.deleteInventoryItem) {
+        await window.appState.cloudHandlers.deleteInventoryItem(itemId);
+      } else {
+        window.appState.inventory = (window.appState.inventory || []).filter(i => i.id !== itemId);
+        saveInventoryLocal();
+        renderInventoryPanel();
+      }
+      showToast('Inventory item deleted.');
+    }
+
+    function renderInventoryPanel() {
+      const listEl = document.getElementById('inventoryItemsList');
+      const badgeEl = document.getElementById('inventoryTotalBadge');
+      const items = window.appState.inventory || [];
+      if (badgeEl) {
+        badgeEl.textContent = `${items.length} ${items.length === 1 ? 'Item' : 'Items'}`;
+      }
+      if (!listEl) return;
+
+      if (items.length === 0) {
+        listEl.innerHTML = `<div class="p-8 text-center text-xs text-zinc-400 bg-white">No inventory items added yet.</div>`;
+        renderTxInventoryDropdown();
+        return;
+      }
+
+      listEl.innerHTML = items.map(item => {
+        const usedQty = Number(item.usedCount || 0);
+        const soldQty = Number(item.soldCount || 0);
+        const unitPrice = Number(item.price || 0);
+        return `
+        <div class="p-4 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <p class="text-sm font-bold text-obsidian">${item.name}</p>
+              <span class="px-2 py-0.5 rounded-md bg-gold-pale text-gold-dark text-xs font-bold border gold-border">${formatCurrency(unitPrice)}</span>
+            </div>
+            <p class="text-xs text-zinc-500 mt-0.5">
+              Current Stock: <span class="font-bold text-obsidian">${Number(item.stock || 0)}</span>
+              • Used: <span class="font-semibold text-amber-700">${usedQty}</span>
+              • Sold: <span class="font-semibold text-emerald-700">${soldQty}</span>
+              • Updated: ${item.updatedAt || '—'}
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="editInventoryPrice('${item.id}')"
+              class="px-3 py-1.5 rounded-lg border border-zinc-200 hover:border-obsidian text-obsidian text-xs font-semibold transition">
+              Edit ₱
+            </button>
+            <input id="restock-qty-${item.id}" type="number" min="1" value="1"
+              class="w-16 px-2.5 py-1.5 rounded-lg border border-zinc-200 text-xs text-center focus:outline-none focus:border-obsidian" />
+            <button type="button" onclick="restockInventoryItem('${item.id}')"
+              class="px-3 py-1.5 rounded-lg bg-gold hover:bg-gold-dark text-white text-xs font-bold transition">
+              + Restock
+            </button>
+            <button type="button" onclick="deleteInventoryItem('${item.id}')"
+              class="px-3 py-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold transition">
+              Delete
+            </button>
+          </div>
+        </div>
+      `}).join('');
+      renderTxInventoryDropdown();
+    }
+    window.renderInventoryPanel = renderInventoryPanel;
+
+    function renderTxInventoryDropdown() {
+      const sel = document.getElementById('txInventoryItem');
+      if (!sel) return;
+      const prevVal = sel.value;
+      const items = window.appState.inventory || [];
+      const options = [
+        `<option value="">None (Service only)</option>`,
+        ...items.map(i => {
+          const stock = Number(i.stock || 0);
+          const priceLabel = formatCurrency(Number(i.price || 0));
+          return `<option value="${i.id}" ${stock <= 0 ? 'disabled' : ''}>${i.name} — ${priceLabel} (Stock: ${stock}${stock <= 0 ? ' - Out of stock' : ''})</option>`;
+        })
+      ];
+      sel.innerHTML = options.join('');
+      if (prevVal && items.some(i => i.id === prevVal && Number(i.stock || 0) > 0)) {
+        sel.value = prevVal;
+      }
+      handleTxInventoryChange(false);
+    }
+
+    function handleTxInventoryChange(autoFillPrice = true) {
+      const itemSel = document.getElementById('txInventoryItem');
+      const modeSel = document.getElementById('txInventoryMode');
+      const qtyEl = document.getElementById('txInventoryQty');
+      const soldBox = document.getElementById('txSoldPriceBox');
+      const soldPriceEl = document.getElementById('txSoldPrice');
+      if (!itemSel || !modeSel || !soldBox) return;
+
+      const hasItem = Boolean(itemSel.value);
+      modeSel.disabled = !hasItem;
+      if (qtyEl) qtyEl.disabled = !hasItem;
+
+      const soldDisplayEl = document.getElementById('txSoldPriceDisplay');
+      if (hasItem && modeSel.value === 'sold') {
+        soldBox.classList.remove('hidden');
+        const item = (window.appState.inventory || []).find(i => i.id === itemSel.value);
+        const qty = qtyEl ? Math.max(1, parseInt(qtyEl.value, 10) || 1) : 1;
+        const computedTotal = item ? Number(item.price || 0) * qty : 0;
+        if (soldPriceEl) {
+          soldPriceEl.value = computedTotal;
+        }
+        if (soldDisplayEl) {
+          soldDisplayEl.textContent = formatCurrency(computedTotal);
+        }
+      } else {
+        soldBox.classList.add('hidden');
+        if (soldPriceEl) soldPriceEl.value = '0';
+        if (soldDisplayEl) soldDisplayEl.textContent = formatCurrency(0);
+      }
+    }
+
+    /* BARBER TIME IN / OUT FUNCTIONS (SEPARATE TAB) */
+    function formatTimeLabel(isoOrDate) {
+      if (!isoOrDate) return '—';
+      const d = new Date(isoOrDate);
+      if (Number.isNaN(d.getTime())) return String(isoOrDate);
+      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function calcWorkedHours(inIso, outIso) {
+      if (!inIso || !outIso) return '—';
+      const diff = new Date(outIso).getTime() - new Date(inIso).getTime();
+      if (Number.isNaN(diff) || diff <= 0) return '0.0h';
+      return (diff / (1000 * 60 * 60)).toFixed(1) + 'h';
+    }
+
+    async function barberTimeIn(barberId, barberName) {
+      const todayKey = getTodayDateKey();
+      const logs = window.appState.timeLogs || [];
+      const alreadyIn = logs.find(l => l.date === todayKey && l.barberId === barberId && !l.timeOutIso);
+      if (alreadyIn) {
+        return showToast(`${barberName} is already Timed In.`);
+      }
+
+      const entryData = {
+        date: todayKey,
+        barberId,
+        barberName,
+        timeInIso: new Date().toISOString(),
+        timeOutIso: null,
+        createdAt: Date.now()
+      };
+
+      if (window.appState.cloudReady && window.appState.cloudHandlers && window.appState.cloudHandlers.addTimeLog) {
+        await window.appState.cloudHandlers.addTimeLog(entryData);
+      } else {
+        window.appState.timeLogs.unshift({ id: 'tl-' + Date.now(), ...entryData });
+        saveTimeLogsLocal();
+        renderTimeClockPanel();
+      }
+      showToast(`${barberName} Timed In.`);
+    }
+
+    async function barberTimeOut(barberId, barberName) {
+      const todayKey = getTodayDateKey();
+      const logs = window.appState.timeLogs || [];
+      const activeEntry = logs.find(l => l.date === todayKey && l.barberId === barberId && !l.timeOutIso);
+      if (!activeEntry) {
+        return showToast(`${barberName} has no active Time In today.`);
+      }
+
+      const outIso = new Date().toISOString();
+      if (window.appState.cloudReady && window.appState.cloudHandlers && window.appState.cloudHandlers.updateTimeLog) {
+        await window.appState.cloudHandlers.updateTimeLog(activeEntry.id, { timeOutIso: outIso });
+      } else {
+        activeEntry.timeOutIso = outIso;
+        saveTimeLogsLocal();
+        renderTimeClockPanel();
+      }
+      showToast(`${barberName} Timed Out.`);
+    }
+
+    function renderTimeClockPanel() {
+      const todayKey = getTodayDateKey();
+      const badge = document.getElementById('timeClockDateBadge');
+      if (badge) badge.textContent = `Date: ${todayKey}`;
+
+      const barbers = window.appState.barbers || [];
+      const todayLogs = (window.appState.timeLogs || []).filter(l => l.date === todayKey);
+
+      const cardsEl = document.getElementById('barberTimeClockCards');
+      if (cardsEl) {
+        cardsEl.innerHTML = barbers.map(b => {
+          const openShift = todayLogs.find(l => l.barberId === b.id && !l.timeOutIso);
+          return `
+            <div class="p-4 rounded-2xl border border-zinc-200 bg-zinc-50/70 space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h4 class="font-bold text-obsidian text-sm">${b.name}</h4>
+                  <p class="text-xs ${openShift ? 'text-emerald-700 font-semibold' : 'text-zinc-500'}">
+                    ${openShift ? 'Timed In at ' + formatTimeLabel(openShift.timeInIso) : 'Not clocked in'}
+                  </p>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${openShift ? 'bg-emerald-100 text-emerald-700' : 'bg-zinc-200 text-zinc-600'}">
+                  ${openShift ? 'Active' : 'Out'}
+                </span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="barberTimeIn('${b.id}', '${b.name.replace(/'/g, "\\'")}')"
+                  class="py-2 px-3 rounded-xl bg-obsidian hover:bg-zinc-800 text-white text-xs font-bold uppercase tracking-wider transition">
+                  Time In
+                </button>
+                <button type="button" onclick="barberTimeOut('${b.id}', '${b.name.replace(/'/g, "\\'")}')"
+                  class="py-2 px-3 rounded-xl bg-gold hover:bg-gold-dark text-white text-xs font-bold uppercase tracking-wider transition">
+                  Time Out
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const tbody = document.getElementById('barberTimeLogBody');
+      if (tbody) {
+        if (todayLogs.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-xs text-zinc-400">No barber time in/out logs for today.</td></tr>`;
+        } else {
+          tbody.innerHTML = todayLogs.map(l => {
+            const isOnDuty = !l.timeOutIso;
+            return `
+              <tr class="hover:bg-zinc-50">
+                <td class="py-3 px-3 font-semibold text-obsidian">${l.barberName}</td>
+                <td class="py-3 px-3 text-xs font-mono text-zinc-700">${formatTimeLabel(l.timeInIso)}</td>
+                <td class="py-3 px-3 text-xs font-mono text-zinc-700">${formatTimeLabel(l.timeOutIso)}</td>
+                <td class="py-3 px-3 text-xs text-zinc-600">${calcWorkedHours(l.timeInIso, l.timeOutIso)}</td>
+                <td class="py-3 px-3">
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${isOnDuty ? 'bg-emerald-100 text-emerald-700' : 'bg-zinc-100 text-zinc-600'}">
+                    ${isOnDuty ? 'On Duty' : 'Completed'}
+                  </span>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
+    }
+    window.renderTimeClockPanel = renderTimeClockPanel;
+
     function renderDashboard() {
       const { barbers, services, transactions, expenses, archives } = window.appState;
       const gross = transactions.reduce((sum, t) => sum + Number(t.price || 0), 0);
@@ -860,13 +1326,22 @@
 
       const tbody = document.getElementById('transactionTableBody');
       if (transactions.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-xs text-zinc-400">No transactions recorded for today yet.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-xs text-zinc-400">No transactions recorded for today yet.</td></tr>`;
       } else {
-        tbody.innerHTML = transactions.map(t => `
+        tbody.innerHTML = transactions.map(t => {
+          const invBadge = t.inventoryAction
+            ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                t.inventoryAction.mode === 'sold'
+                  ? 'bg-emerald-100 text-emerald-700'
+                  : 'bg-amber-100 text-amber-800'
+              }">${t.inventoryAction.mode === 'sold' ? 'Sold' : 'Used'}: ${t.inventoryAction.itemName} (x${t.inventoryAction.qty})</span>`
+            : `<span class="text-xs text-zinc-400">—</span>`;
+          return `
           <tr class="hover:bg-zinc-50">
             <td class="py-3 px-3 text-xs text-zinc-500 font-mono">${t.time}</td>
             <td class="py-3 px-3 font-semibold text-obsidian">${t.barberName}</td>
             <td class="py-3 px-3 text-zinc-600">${t.service}${t.note ? ` <span class="text-[11px] text-zinc-400">(${t.note})</span>` : ''}</td>
+            <td class="py-3 px-3">${invBadge}</td>
             <td class="py-3 px-3">
               <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${t.payment === 'GCash' ? 'bg-gold-pale text-gold-dark' : 'bg-zinc-100 text-zinc-700'}">
                 ${t.payment}
@@ -879,7 +1354,7 @@
               <button type="button" onclick="deleteTransaction('${t.id}')" class="text-xs text-red-500 hover:underline">Delete</button>
             </td>
           </tr>
-        `).join('');
+        `}).join('');
       }
 
       const expBox = document.getElementById('expenseList');
@@ -936,6 +1411,9 @@
           </tr>
         `).join('');
       }
+
+      renderInventoryPanel();
+      renderTimeClockPanel();
     }
     window.renderDashboard = renderDashboard;
 
@@ -949,8 +1427,52 @@
       window.appState.isSubmittingTx = true;
       if (btn) btn.disabled = true;
 
-      const price = Number(service.price);
-      const barberCut = Math.round(price * (Number(barber.rate) / 100));
+      const invSelect = document.getElementById('txInventoryItem');
+      const invModeSelect = document.getElementById('txInventoryMode');
+      const invQtyInput = document.getElementById('txInventoryQty');
+      const invSoldPriceInput = document.getElementById('txSoldPrice');
+
+      const selectedInvId = invSelect ? invSelect.value : '';
+      const invMode = invModeSelect ? invModeSelect.value : 'used';
+      const invQty = invQtyInput ? parseInt(invQtyInput.value, 10) : 1;
+
+      let inventoryAction = null;
+      let targetInvItem = null;
+
+      if (selectedInvId) {
+        targetInvItem = (window.appState.inventory || []).find(i => i.id === selectedInvId);
+        if (!targetInvItem) {
+          window.appState.isSubmittingTx = false;
+          if (btn) btn.disabled = false;
+          return showToast('Selected inventory item was not found.');
+        }
+        if (Number.isNaN(invQty) || invQty <= 0) {
+          window.appState.isSubmittingTx = false;
+          if (btn) btn.disabled = false;
+          return showToast('Enter a valid inventory quantity (at least 1).');
+        }
+        const currentStock = Number(targetInvItem.stock || 0);
+        if (currentStock < invQty) {
+          window.appState.isSubmittingTx = false;
+          if (btn) btn.disabled = false;
+          return showToast(`Insufficient stock for ${targetInvItem.name} (Available: ${currentStock}).`);
+        }
+
+        const computedSoldTotal = Number(targetInvItem.price || 0) * invQty;
+
+        inventoryAction = {
+          itemId: targetInvItem.id,
+          itemName: targetInvItem.name,
+          mode: invMode,
+          qty: invQty,
+          soldPrice: invMode === 'sold' ? computedSoldTotal : 0
+        };
+      }
+
+      const servicePrice = Number(service.price);
+      const extraSoldAmount = inventoryAction && inventoryAction.mode === 'sold' ? Number(inventoryAction.soldPrice || 0) : 0;
+      const price = servicePrice + extraSoldAmount;
+      const barberCut = Math.round(servicePrice * (Number(barber.rate) / 100));
       const shopCut = price - barberCut;
       const now = new Date();
       const note = document.getElementById('txNote').value.trim();
@@ -963,6 +1485,7 @@
         barberCut,
         shopCut,
         payment: window.appState.selectedPayment,
+        inventoryAction,
         note,
         date: getTodayDateKey(),
         time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
@@ -972,12 +1495,35 @@
       try {
         if (window.appState.cloudReady && window.appState.cloudHandlers) {
           await window.appState.cloudHandlers.addTransaction(txData);
+          if (inventoryAction && targetInvItem) {
+            const nextStock = Math.max(0, Number(targetInvItem.stock || 0) - inventoryAction.qty);
+            const nextUsed = Number(targetInvItem.usedCount || 0) + (inventoryAction.mode === 'used' ? inventoryAction.qty : 0);
+            const nextSold = Number(targetInvItem.soldCount || 0) + (inventoryAction.mode === 'sold' ? inventoryAction.qty : 0);
+            await window.appState.cloudHandlers.updateInventoryItem(targetInvItem.id, {
+              stock: nextStock,
+              usedCount: nextUsed,
+              soldCount: nextSold,
+              updatedAt: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            });
+          }
         } else {
           window.appState.transactions.unshift({ id: 'local-' + Date.now(), ...txData });
+          if (inventoryAction && targetInvItem) {
+            targetInvItem.stock = Math.max(0, Number(targetInvItem.stock || 0) - inventoryAction.qty);
+            targetInvItem.usedCount = Number(targetInvItem.usedCount || 0) + (inventoryAction.mode === 'used' ? inventoryAction.qty : 0);
+            targetInvItem.soldCount = Number(targetInvItem.soldCount || 0) + (inventoryAction.mode === 'sold' ? inventoryAction.qty : 0);
+            targetInvItem.updatedAt = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            saveInventoryLocal();
+          }
           renderDashboard();
         }
         document.getElementById('txNote').value = '';
-        showToast(`Logged: ${service.name} (${barber.name})`);
+        if (invSelect) invSelect.value = '';
+        if (invQtyInput) invQtyInput.value = '1';
+        if (invSoldPriceInput) invSoldPriceInput.value = '';
+        handleTxInventoryChange(true);
+        const modeLabel = inventoryAction ? ` • ${inventoryAction.mode === 'sold' ? 'Sold' : 'Used'} ${inventoryAction.qty}x ${inventoryAction.itemName}` : '';
+        showToast(`Logged: ${service.name} (${barber.name})${modeLabel}`);
       } catch (err) {
         console.error(err);
         showToast('Failed to log transaction. Check connection.');
@@ -1274,19 +1820,15 @@
       onSnapshot, query, where, getDocs, writeBatch
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
-    // =========================================================================
-    // PALITAN ITO NG SARILI MONG FIREBASE CONFIG MULA SA FIREBASE CONSOLE
-    // =========================================================================
     const firebaseConfig = {
-  apiKey: "AIzaSyCLHbJ80R0Y8wLbZkeYqHsK7JxdGC6wEKI",
-  authDomain: "clippers-faded-pos.firebaseapp.com",
-  projectId: "clippers-faded-pos",
-  storageBucket: "clippers-faded-pos.firebasestorage.app",
-  messagingSenderId: "51146836927",
-  appId: "1:51146836927:web:893595594972b72e986f0a",
-  measurementId: "G-N5LK9F6PFD"
-};
-
+      apiKey: "AIzaSyCLHbJ80R0Y8wLbZkeYqHsK7JxdGC6wEKI",
+      authDomain: "clippers-faded-pos.firebaseapp.com",
+      projectId: "clippers-faded-pos",
+      storageBucket: "clippers-faded-pos.firebasestorage.app",
+      messagingSenderId: "51146836927",
+      appId: "1:51146836927:web:893595594972b72e986f0a",
+      measurementId: "G-N5LK9F6PFD"
+    };
 
     const dotEl = document.getElementById('syncDot');
     const labelEl = document.getElementById('syncLabel');
@@ -1331,7 +1873,6 @@
           });
         };
 
-        // Real-time Barbers sync with deterministic seed IDs
         onSnapshot(collection(db, 'barbers'), async (snap) => {
           if (snap.empty) {
             await setDoc(doc(db, 'barbers', 'default-kuya-ben'), { name: 'Kuya Ben', rate: 50 }, { merge: true });
@@ -1343,7 +1884,6 @@
           }
         });
 
-        // Real-time Services & Prices sync across all devices
         onSnapshot(collection(db, 'services'), async (snap) => {
           if (snap.empty) {
             const batch = writeBatch(db);
@@ -1364,12 +1904,25 @@
           }
         });
 
-        // Real-time Archives sync
         onSnapshot(collection(db, 'archives'), (snap) => {
           window.appState.archives = snap.docs
             .map(d => ({ id: d.id, ...d.data() }))
             .sort((a, b) => String(b.date).localeCompare(String(a.date)));
           window.renderDashboard();
+        });
+
+        onSnapshot(collection(db, 'inventory'), (snap) => {
+          window.appState.inventory = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          saveInventoryLocal();
+          window.renderInventoryPanel();
+        });
+
+        onSnapshot(collection(db, 'timeLogs'), (snap) => {
+          window.appState.timeLogs = snap.docs
+            .map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          saveTimeLogsLocal();
+          window.renderTimeClockPanel();
         });
 
         window.appState.cloudHandlers = {
@@ -1388,6 +1941,11 @@
           removeService: (id) => deleteDoc(doc(db, 'services', id)),
           addExpense: (data) => addDoc(collection(db, 'expenses'), data),
           deleteExpense: (id) => deleteDoc(doc(db, 'expenses', id)),
+          addInventoryItem: (data) => addDoc(collection(db, 'inventory'), data),
+          updateInventoryItem: (id, data) => updateDoc(doc(db, 'inventory', id), data),
+          deleteInventoryItem: (id) => deleteDoc(doc(db, 'inventory', id)),
+          addTimeLog: (data) => addDoc(collection(db, 'timeLogs'), data),
+          updateTimeLog: (id, data) => updateDoc(doc(db, 'timeLogs', id), data),
           resubscribeDaily: subscribeDaily,
           archiveAndResetDay: async (dateToArchive) => {
             const txSnap = await getDocs(query(collection(db, 'transactions'), where('date', '==', dateToArchive)));
@@ -1427,7 +1985,6 @@
           }
         };
 
-        // Automatically archive & reset any leftover records from earlier dates
         const checkStaleDates = async () => {
           const todayKey = window.getTodayDateKey();
           const txAllSnap = await getDocs(collection(db, 'transactions'));
