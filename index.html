@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CLIPPERS FADED — Barbershop POS & Commission Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Cinzel', 'serif'],
+          },
+          colors: {
+            obsidian: '#111111',
+            gold: {
+              DEFAULT: '#C5A059',
+              light: '#DFC48B',
+              dark: '#9E7B36',
+              pale: '#FBF8F1',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #FAFAFA;
+      color: #111111;
+    }
+    .gold-border {
+      border-color: rgba(197, 160, 89, 0.35);
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #D4D4D8;
+      border-radius: 999px;
+    }
+
+    /* Animated Satin Silk Backdrop for Login */
+    .satin-fabric {
+      background:
+        radial-gradient(ellipse 120% 80% at 15% 20%, rgba(197, 160, 89, 0.24), transparent 58%),
+        radial-gradient(ellipse 110% 85% at 85% 30%, rgba(223, 196, 139, 0.16), transparent 62%),
+        radial-gradient(ellipse 130% 90% at 45% 85%, rgba(158, 123, 54, 0.22), transparent 65%),
+        linear-gradient(125deg, #0b0b0c 0%, #171614 35%, #221d14 55%, #121213 78%, #09090a 100%);
+      background-size: 200% 200%;
+      animation: satinFlow 14s ease-in-out infinite alternate;
+    }
+
+    .satin-sheen {
+      background: repeating-linear-gradient(
+        -28deg,
+        rgba(255, 255, 255, 0.015) 0px,
+        rgba(223, 196, 139, 0.065) 38px,
+        rgba(255, 255, 255, 0.01) 76px,
+        rgba(17, 17, 17, 0.18) 120px
+      );
+      background-size: 240% 240%;
+      animation: satinSheenMove 18s linear infinite;
+    }
+
+    @keyframes satinFlow {
+      0% {
+        background-position: 0% 15%;
+        transform: scale(1);
+      }
+      50% {
+        background-position: 85% 75%;
+        transform: scale(1.03);
+      }
+      100% {
+        background-position: 20% 95%;
+        transform: scale(1);
+      }
+    }
+
+    @keyframes satinSheenMove {
+      0% {
+        background-position: 0% 0%;
+      }
+      100% {
+        background-position: 100% 100%;
+      }
+    }
+
+    .login-bg-logo {
+      background-image: url('logo.png');
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: min(68vw, 480px);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .satin-fabric,
+      .satin-sheen {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-gold selection:text-white">
+
+  <!-- ===================================================================== -->
+  <!-- LOGIN SCREEN (ANIMATED SATIN + LOGO BACKGROUND)                       -->
+  <!-- ===================================================================== -->
+  <section id="loginScreen" class="fixed inset-0 z-50 bg-obsidian flex items-center justify-center p-4 overflow-y-auto">
+    <!-- Animated Satin Silk Layers + Logo Watermark -->
+    <div class="fixed inset-0 satin-fabric pointer-events-none"></div>
+    <div class="fixed inset-0 satin-sheen pointer-events-none"></div>
+    <div class="fixed inset-0 login-bg-logo opacity-15 pointer-events-none"></div>
+    <div class="fixed inset-0 bg-gradient-to-b from-black/55 via-black/35 to-black/75 pointer-events-none"></div>
+
+    <div class="relative z-10 w-full max-w-md bg-white/95 backdrop-blur-md rounded-3xl border border-gold/45 shadow-2xl p-7 sm:p-9 space-y-6">
+      <div class="flex flex-col items-center text-center">
+        <div class="w-24 h-24 rounded-2xl bg-obsidian border border-gold/40 flex items-center justify-center p-2.5 shadow-md mb-3">
+          <img src="logo.png" onerror="this.style.display='none'; document.getElementById('loginFallbackMonogram').classList.remove('hidden');" alt="Clippers Faded Logo" class="w-full h-full object-contain" />
+          <span id="loginFallbackMonogram" class="hidden font-display text-2xl font-bold text-gold tracking-widest">CF</span>
+        </div>
+        <h1 class="font-display text-xl font-bold tracking-[0.2em] text-obsidian">CLIPPERS FADED</h1>
+        <p class="text-[11px] uppercase tracking-[0.25em] text-gold-dark font-semibold mt-1">POS &amp; Commission System</p>
+      </div>
+
+      <form id="loginForm" onsubmit="handleLoginSubmit(event)" class="space-y-4">
+        <div>
+          <label for="loginEmail" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">Email or Username</label>
+          <input id="loginEmail" type="text" required autocomplete="username" placeholder="admin@clippersfaded.com"
+            class="w-full px-4 py-3 rounded-xl border border-zinc-200 bg-white text-sm text-obsidian focus:outline-none focus:border-obsidian transition" />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="loginPassword" class="block text-[11px] font-bold uppercase tracking-wider text-zinc-500">Password</label>
+            <button type="button" onclick="togglePasswordVisibility()" id="togglePassBtn" class="text-[11px] font-semibold text-gold-dark hover:underline">Show</button>
+          </div>
+          <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="••••••••"
+            class="w-full px-4 py-3 rounded-xl border border-zinc-200 bg-white text-sm text-obsidian focus:outline-none focus:border-obsidian transition" />
+        </div>
+
+        <p id="loginErrorMsg" class="hidden text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-xl px-3.5 py-2.5"></p>
+
+        <button type="submit" id="loginSubmitBtn"
+          class="w-full py-3.5 rounded-xl bg-obsidian hover:bg-zinc-800 text-white font-bold text-xs uppercase tracking-[0.18em] shadow-md transition flex items-center justify-center gap-2">
+          <span>Sign In to POS</span>
+        </button>
+      </form>
+
+      <div class="pt-3 border-t border-zinc-100 text-center">
+        <p class="text-[11px] text-zinc-400">Authorized Shop Personnel Only • Est. 2019</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN POS APPLICATION SHELL (HIDDEN UNTIL AUTHENTICATED)               -->
+  <!-- ===================================================================== -->
+  <div id="appShell" class="hidden min-h-screen flex-col lg:flex-row">
+
+    <!-- Mobile Overlay -->
+    <div id="mobileOverlay" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-black/50 z-30 hidden lg:hidden"></div>
+
+    <!-- Left Side Panel -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-72 bg-white border-r border-zinc-200 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out">
+      <div>
+        <!-- Brand Header -->
+        <div class="p-6 border-b border-zinc-100 flex flex-col items-center text-center">
+          <img src="logo.png" onerror="this.style.display='none'" alt="Clipper's Faded Logo" class="h-20 object-contain mb-2" />
+          <h1 class="font-display text-lg font-bold tracking-widest text-obsidian">CLIPPERS FADED</h1>
+          <p class="text-[11px] uppercase tracking-[0.25em] text-gold-dark font-semibold mt-0.5">Barber Shop • Est. 2019</p>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="p-4 space-y-1.5">
+          <p class="px-3 text-[10px] font-semibold uppercase tracking-widest text-zinc-400 mb-2">Operations</p>
+
+          <button type="button" onclick="switchTab('quick-log')" id="nav-quick-log" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium bg-obsidian text-white shadow-sm transition">
+            <span class="w-2 h-2 rounded-full bg-gold"></span>
+            <span>Quick Log</span>
+          </button>
+
+          <button type="button" onclick="switchTab('commission')" id="nav-commission" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-zinc-600 hover:bg-zinc-100 transition">
+            <span class="w-2 h-2 rounded-full bg-zinc-300"></span>
+            <span>Barber Shop Commission Breakdown</span>
+          </button>
+
+          <button type="button" onclick="switchTab('transactions')" id="nav-transactions" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-zinc-600 hover:bg-zinc-100 transition">
+            <span class="w-2 h-2 rounded-full bg-zinc-300"></span>
+            <span>Today's Transaction Log</span>
+          </button>
+
+          <button type="button" onclick="switchTab('archives')" id="nav-archives" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-zinc-600 hover:bg-zinc-100 transition">
+            <span class="w-2 h-2 rounded-full bg-zinc-300"></span>
+            <span>Daily Archives History</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Bottom Sidebar Controls -->
+      <div class="p-4 border-t border-zinc-100 space-y-2">
+        <button type="button" onclick="openModal('barberModal')" class="w-full py-2.5 px-4 rounded-xl border border-zinc-200 hover:border-obsidian text-xs font-semibold text-obsidian transition flex items-center justify-center gap-2">
+          <span>+ Manage Barbers</span>
+        </button>
+        <button type="button" onclick="openModal('serviceModal')" class="w-full py-2.5 px-4 rounded-xl border border-zinc-200 hover:border-obsidian text-xs font-semibold text-obsidian transition flex items-center justify-center gap-2">
+          <span>+ Manage Services &amp; Prices</span>
+        </button>
+        <button type="button" onclick="openModal('expenseModal')" class="w-full py-2.5 px-4 rounded-xl border border-zinc-200 hover:border-obsidian text-xs font-semibold text-obsidian transition flex items-center justify-center gap-2">
+          <span>+ Log Shop Expense</span>
+        </button>
+        <button type="button" onclick="openModal('securityModal')" class="w-full py-2 px-4 rounded-xl border border-zinc-200 hover:border-obsidian text-[11px] font-semibold text-zinc-600 transition flex items-center justify-center gap-2">
+          <span>Owner PIN Settings</span>
+        </button>
+        <button type="button" onclick="openClosingModal()" class="w-full py-2.5 px-4 rounded-xl bg-gold hover:bg-gold-dark text-white text-xs font-semibold tracking-wide transition shadow-sm">
+          End-of-Day Closing Report
+        </button>
+
+        <!-- Active User + Logout -->
+        <div class="pt-2 border-t border-zinc-100 flex items-center justify-between text-[11px] px-1">
+          <span id="loggedInUserLabel" class="font-semibold text-zinc-700 truncate max-w-[140px]">Admin</span>
+          <button type="button" onclick="handleLogout()" class="text-red-600 hover:underline font-semibold">Log Out</button>
+        </div>
+
+        <!-- Cloud Status -->
+        <div class="pt-1 flex items-center justify-between text-[11px] text-zinc-500 px-1">
+          <span class="flex items-center gap-1.5">
+            <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <span id="syncLabel">Connecting Cloud...</span>
+          </span>
+          <span class="font-mono text-[10px] text-gold-dark font-semibold">FIRESTORE</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0 relative overflow-hidden">
+      <!-- Top Header -->
+      <header class="bg-white border-b border-zinc-200 px-4 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-lg border border-zinc-200 text-obsidian">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div>
+            <h2 id="pageTitle" class="text-base sm:text-lg font-bold tracking-tight text-obsidian">Quick Log</h2>
+            <p id="currentDateText" class="text-xs text-zinc-500"></p>
+          </div>
+        </div>
+
+        <!-- Midnight Auto-Reset Badge -->
+        <div class="flex items-center gap-2 bg-gold-pale border gold-border px-3.5 py-1.5 rounded-full">
+          <span class="w-2 h-2 rounded-full bg-gold"></span>
+          <span class="text-[11px] font-medium text-zinc-700">Auto-Reset 12:00 AM:</span>
+          <span id="midnightCountdown" class="font-mono text-xs font-bold text-obsidian">--:--:--</span>
+        </div>
+      </header>
+
+      <!-- Summary KPI Strip -->
+      <section class="px-4 sm:px-8 pt-6 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-zinc-200 shadow-2xs">
+          <p class="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">Gross Sales</p>
+          <p id="kpiGross" class="text-xl sm:text-2xl font-bold text-obsidian mt-1">₱0</p>
+          <p id="kpiCount" class="text-[11px] text-zinc-500 mt-1">0 haircuts logged</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-zinc-200 shadow-2xs">
+          <p class="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">Cash vs GCash</p>
+          <p id="kpiCash" class="text-sm sm:text-base font-bold text-obsidian mt-1">Cash: ₱0</p>
+          <p id="kpiGcash" class="text-xs font-medium text-gold-dark mt-0.5">GCash: ₱0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-zinc-200 shadow-2xs">
+          <p class="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">Barber Payouts</p>
+          <p id="kpiBarberTotal" class="text-xl sm:text-2xl font-bold text-obsidian mt-1">₱0</p>
+          <p id="kpiExpenses" class="text-[11px] text-zinc-500 mt-1">Expenses: ₱0</p>
+        </div>
+        <div class="bg-obsidian text-white p-4 rounded-2xl border border-obsidian shadow-sm">
+          <p class="text-[11px] uppercase tracking-wider text-gold font-semibold">Net Shop Income</p>
+          <p id="kpiShopNet" class="text-xl sm:text-2xl font-bold text-white mt-1">₱0</p>
+          <p class="text-[11px] text-zinc-400 mt-1">After barber &amp; expenses</p>
+        </div>
+      </section>
+
+      <!-- Main Dynamic Panels -->
+      <main class="flex-1 p-4 sm:p-8">
+
+        <!-- PANEL 1: QUICK LOG -->
+        <div id="panel-quick-log" class="tab-panel max-w-3xl mx-auto bg-white rounded-2xl border border-zinc-200 p-6 sm:p-8 shadow-2xs space-y-6">
+          <div class="border-b border-zinc-100 pb-4 flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-bold text-obsidian">Record New Haircut / Service</h3>
+              <p class="text-xs text-zinc-500">Select barber, service package, and payment method.</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-md bg-gold-pale text-gold-dark text-[11px] font-semibold border gold-border">1-Tap POS</span>
+          </div>
+
+          <!-- Step 1: Select Barber -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2.5">1. Select Barber</label>
+            <div id="barberSelector" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+          </div>
+
+          <!-- Step 2: Select Service -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2.5">2. Select Service</label>
+            <div id="serviceSelector" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          </div>
+
+          <!-- Step 3: Payment Method -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2.5">3. Payment Method</label>
+            <div class="grid grid-cols-2 gap-3">
+              <button type="button" onclick="selectPayment('Cash')" id="pay-Cash" class="pay-btn py-3 px-4 rounded-xl border-2 border-obsidian bg-obsidian text-white text-sm font-semibold transition">
+                Cash
+              </button>
+              <button type="button" onclick="selectPayment('GCash')" id="pay-GCash" class="pay-btn py-3 px-4 rounded-xl border border-zinc-200 bg-white text-zinc-700 text-sm font-semibold hover:border-obsidian transition">
+                GCash
+              </button>
+            </div>
+          </div>
+
+          <!-- Optional Note / Tip -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-zinc-500 mb-2">Optional Note (e.g. Walk-in / Promo)</label>
+            <input id="txNote" type="text" placeholder="Optional customer/service note..." class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-sm focus:outline-none focus:border-obsidian" />
+          </div>
+
+          <!-- Submit -->
+          <button type="button" id="logTxBtn" onclick="recordTransaction()" class="w-full py-4 rounded-xl bg-gold hover:bg-gold-dark text-white font-bold text-sm tracking-wide uppercase shadow-sm transition">
+            Log Service Transaction
+          </button>
+        </div>
+
+        <!-- PANEL 2: COMMISSION BREAKDOWN -->
+        <div id="panel-commission" class="tab-panel hidden max-w-5xl mx-auto space-y-6">
+          <div class="bg-white rounded-2xl border border-zinc-200 p-6 shadow-2xs">
+            <div class="flex items-center justify-between border-b border-zinc-100 pb-4 mb-5">
+              <div>
+                <h3 class="text-base font-bold text-obsidian">Barber Shop Commission Breakdown</h3>
+                <p class="text-xs text-zinc-500">Real-time split between barber commission and shop revenue.</p>
+              </div>
+            </div>
+            <div id="commissionGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+          </div>
+        </div>
+
+        <!-- PANEL 3: TODAY'S TRANSACTION LOG -->
+        <div id="panel-transactions" class="tab-panel hidden max-w-5xl mx-auto space-y-6">
+          <div class="bg-white rounded-2xl border border-zinc-200 p-6 shadow-2xs">
+            <div class="flex items-center justify-between border-b border-zinc-100 pb-4 mb-4">
+              <div>
+                <h3 class="text-base font-bold text-obsidian">Today's Transaction Log</h3>
+                <p class="text-xs text-zinc-500">Live ledger for the current business day.</p>
+              </div>
+            </div>
+            <div class="overflow-x-auto custom-scroll">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-zinc-200 text-[11px] uppercase tracking-wider text-zinc-400">
+                    <th class="py-3 px-3">Time</th>
+                    <th class="py-3 px-3">Barber</th>
+                    <th class="py-3 px-3">Service</th>
+                    <th class="py-3 px-3">Payment</th>
+                    <th class="py-3 px-3 text-right">Amount</th>
+                    <th class="py-3 px-3 text-right">Barber Cut</th>
+                    <th class="py-3 px-3 text-right">Shop Cut</th>
+                    <th class="py-3 px-3 text-center">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="transactionTableBody" class="divide-y divide-zinc-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Shop Expenses List -->
+          <div class="bg-white rounded-2xl border border-zinc-200 p-6 shadow-2xs">
+            <h4 class="text-sm font-bold text-obsidian mb-3">Today's Shop Expenses</h4>
+            <div id="expenseList" class="space-y-2 text-sm"></div>
+          </div>
+        </div>
+
+        <!-- PANEL 4: DAILY ARCHIVES HISTORY -->
+        <div id="panel-archives" class="tab-panel hidden max-w-5xl mx-auto space-y-6">
+          <div class="bg-white rounded-2xl border border-zinc-200 p-6 shadow-2xs">
+            <div class="flex items-center justify-between border-b border-zinc-100 pb-4 mb-4">
+              <div>
+                <h3 class="text-base font-bold text-obsidian">Daily Archives History</h3>
+                <p class="text-xs text-zinc-500">Saved daily closing summaries from previous shifts and midnight resets.</p>
+              </div>
+            </div>
+            <div class="overflow-x-auto custom-scroll">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-zinc-200 text-[11px] uppercase tracking-wider text-zinc-400">
+                    <th class="py-3 px-3">Date</th>
+                    <th class="py-3 px-3 text-right">Clients</th>
+                    <th class="py-3 px-3 text-right">Gross Sales</th>
+                    <th class="py-3 px-3 text-right">Cash</th>
+                    <th class="py-3 px-3 text-right">GCash</th>
+                    <th class="py-3 px-3 text-right">Expenses</th>
+                    <th class="py-3 px-3 text-right">Net Shop Profit</th>
+                  </tr>
+                </thead>
+                <tbody id="archiveTableBody" class="divide-y divide-zinc-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: MANAGE BARBERS -->
+  <div id="barberModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between border-b border-zinc-100 pb-3">
+        <h3 class="font-bold text-obsidian">Manage Barbers &amp; Commission</h3>
+        <button type="button" onclick="closeModal('barberModal')" class="text-zinc-400 hover:text-obsidian text-lg">&times;</button>
+      </div>
+      <div class="space-y-3">
+        <input id="newBarberName" type="text" placeholder="Barber Name (e.g. Kuya Ben)" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-sm focus:outline-none focus:border-obsidian" />
+        <input id="newBarberRate" type="number" min="1" max="100" value="50" placeholder="Commission % (e.g. 50)" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-sm focus:outline-none focus:border-obsidian" />
+        <button type="button" onclick="addBarber()" class="w-full py-2.5 rounded-xl bg-obsidian text-white text-xs font-bold uppercase tracking-wider">Add Barber</button>
+      </div>
+      <div id="barberManageList" class="divide-y divide-zinc-100 max-h-48 overflow-y-auto pt-2"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: MANAGE SERVICES & PRICES -->
+  <div id="serviceModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between border-b border-zinc-100 pb-3">
+        <h3 class="font-bold text-obsidian">Manage Services &amp; Prices</h3>
+        <button type="button" onclick="closeModal('serviceModal')" class="text-zinc-400 hover:text-obsidian text-lg">&times;</button>
+      </div>
+      <div class="space-y-3">
+        <input id="newServiceName" type="text" placeholder="Service Name (e.g. Classic Haircut)" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-sm focus:outline-none focus:border-obsidian" />
+        <input id="newServicePrice" type="number" min="1" placeholder="Price in ₱ (e.g. 250)" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-sm focus:outline-none focus:border-obsidian" />
+        <button type="button" onclick="addServiceItem()" class="w-full py-2.5 rounded-xl bg-obsidian text-white text-xs font-bold uppercase tracking-wider">Add Service</button>
+      </div>
+      <div id="serviceManageList" class="divide-y divide-zinc-100 max-h-52 overflow-y-auto pt-2"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD EXPENSE -->
+  <div id="expenseModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between border-b border-zinc-100 pb-3">
+        <h3 class="font-bold text-obsidian">Log Shop Expense</h3>
+        <button type="button" onclick="closeModal('expenseModal')" class="text-zinc-400 hover:text-obsidian text-lg">&times;</button>
+      </div>
+      <input id="expenseItem" type="text" placeholder="Item / Description (e.g. Razor Blades, Talc)" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-sm focus:outline-none focus:border-obsidian" />
+      <input id="expenseAmount" type="number" min="1" placeholder="Amount (₱)" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-sm focus:outline-none focus:border-obsidian" />
+      <button type="button" onclick="addExpense()" class="w-full py-2.5 rounded-xl bg-obsidian text-white text-xs font-bold uppercase tracking-wider">Save Expense</button>
+    </div>
+  </div>
+
+  <!-- MODAL: OWNER PIN SETTINGS -->
+  <div id="securityModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between border-b border-zinc-100 pb-3">
+        <h3 class="font-bold text-obsidian">Owner PIN Protection</h3>
+        <button type="button" onclick="closeModal('securityModal')" class="text-zinc-400 hover:text-obsidian text-lg">&times;</button>
+      </div>
+      <p class="text-xs text-zinc-500">Protects day reset, record deletion, and barber/service management.</p>
+      <label class="flex items-center gap-2.5 text-sm font-medium text-obsidian cursor-pointer">
+        <input id="pinEnabledToggle" type="checkbox" class="w-4 h-4 rounded accent-obsidian" />
+        <span>Require Owner PIN for sensitive actions</span>
+      </label>
+      <div>
+        <label class="block text-xs font-semibold text-zinc-500 mb-1">Owner PIN</label>
+        <input id="ownerPinInput" type="password" maxlength="6" placeholder="Enter PIN" class="w-full px-3.5 py-2.5 rounded-xl border border-zinc-200 text-sm focus:outline-none focus:border-obsidian" />
+      </div>
+      <button type="button" onclick="savePinSettings()" class="w-full py-2.5 rounded-xl bg-obsidian text-white text-xs font-bold uppercase tracking-wider">Save PIN Settings</button>
+    </div>
+  </div>
+
+  <!-- MODAL: CLOSING REPORT -->
+  <div id="closingModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between border-b border-zinc-100 pb-3">
+        <h3 class="font-bold text-obsidian">End-of-Day Closing Report</h3>
+        <button type="button" onclick="closeModal('closingModal')" class="text-zinc-400 hover:text-obsidian text-lg">&times;</button>
+      </div>
+      <pre id="closingReportText" class="bg-zinc-50 border border-zinc-200 rounded-xl p-4 text-xs font-mono whitespace-pre-wrap text-obsidian max-h-72 overflow-y-auto"></pre>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="copyClosingReport()" class="flex-1 py-2.5 px-4 rounded-xl bg-obsidian text-white text-xs font-bold">Copy Report</button>
+        <button type="button" onclick="triggerManualReset()" class="py-2.5 px-4 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-bold">Archive &amp; Reset Day</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 bg-obsidian text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <!-- Core UI & State Script -->
+  <script>
+    const DEFAULT_SERVICES = [
+      { id: 'default-s1', name: 'Classic Haircut (Student)', price: 200, sortOrder: 1 },
+      { id: 'default-s2', name: 'Classic Haircut (Regular)', price: 250, sortOrder: 2 },
+      { id: 'default-s3', name: 'Skin Fade / Taper Styling', price: 300, sortOrder: 3 },
+      { id: 'default-s4', name: 'Haircut + Wash & Blowdry', price: 320, sortOrder: 4 },
+      { id: 'default-s5', name: 'Beard Trim & Hot Towel Shave', price: 150, sortOrder: 5 },
+      { id: 'default-s6', name: 'Full VIP Grooming Package', price: 450, sortOrder: 6 }
+    ];
+
+    const LOCAL_SHOP_ACCOUNTS = [
+      { user: 'admin', email: 'admin@clippersfaded.com', pass: 'clippers2019', role: 'Owner / Admin' },
+      { user: 'cashier', email: 'cashier@clippersfaded.com', pass: 'cashier2019', role: 'Front Desk Cashier' }
+    ];
+
+    function loadPinConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('cf_pin_v1'));
+        if (saved && typeof saved.pin === 'string') {
+          return { enabled: Boolean(saved.enabled), pin: saved.pin };
+        }
+      } catch (_) {}
+      return { enabled: true, pin: '1234' };
+    }
+
+    function loadSavedSession() {
+      try {
+        return JSON.parse(sessionStorage.getItem('cf_auth_session_v1'));
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function getTodayDateKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+    window.getTodayDateKey = getTodayDateKey;
+
+    window.appState = {
+      currentUser: loadSavedSession(),
+      barbers: [
+        { id: 'default-kuya-ben', name: 'Kuya Ben', rate: 50 },
+        { id: 'default-master-jun', name: 'Master Jun', rate: 60 }
+      ],
+      services: [...DEFAULT_SERVICES],
+      transactions: [],
+      expenses: [],
+      archives: [],
+      selectedBarberId: 'default-kuya-ben',
+      selectedServiceId: DEFAULT_SERVICES[0].id,
+      selectedPayment: 'Cash',
+      activeDateKey: getTodayDateKey(),
+      pinConfig: loadPinConfig(),
+      isSubmittingTx: false,
+      cloudReady: false,
+      cloudHandlers: null
+    };
+
+    function formatCurrency(val) {
+      return '₱' + Number(val || 0).toLocaleString('en-PH');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2800);
+    }
+
+    function togglePasswordVisibility() {
+      const input = document.getElementById('loginPassword');
+      const btn = document.getElementById('togglePassBtn');
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = 'Hide';
+      } else {
+        input.type = 'password';
+        btn.textContent = 'Show';
+      }
+    }
+
+    function enterAppWithSession(userSession) {
+      window.appState.currentUser = userSession;
+      try {
+        sessionStorage.setItem('cf_auth_session_v1', JSON.stringify(userSession));
+      } catch (_) {}
+
+      document.getElementById('loggedInUserLabel').textContent = userSession.label || 'Shop Staff';
+      document.getElementById('loginScreen').classList.add('hidden');
+      const shell = document.getElementById('appShell');
+      shell.classList.remove('hidden');
+      shell.classList.add('flex');
+    }
+    window.enterAppWithSession = enterAppWithSession;
+
+    async function handleLoginSubmit(event) {
+      event.preventDefault();
+      const rawId = document.getElementById('loginEmail').value.trim();
+      const pass = document.getElementById('loginPassword').value;
+      const errEl = document.getElementById('loginErrorMsg');
+      const btn = document.getElementById('loginSubmitBtn');
+
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+
+      try {
+        const normalized = rawId.toLowerCase();
+        const localMatch = LOCAL_SHOP_ACCOUNTS.find(
+          acc => (acc.user === normalized || acc.email === normalized) && acc.pass === pass
+        );
+
+        if (localMatch) {
+          if (window.appState.cloudHandlers && window.appState.cloudHandlers.ensureCloudAuth) {
+            await window.appState.cloudHandlers.ensureCloudAuth();
+          }
+          enterAppWithSession({ label: localMatch.role, email: localMatch.email });
+          showToast(`Welcome back, ${localMatch.role}!`);
+          return;
+        }
+
+        if (rawId.includes('@') && window.appState.cloudHandlers && window.appState.cloudHandlers.signInWithEmail) {
+          const cred = await window.appState.cloudHandlers.signInWithEmail(rawId, pass);
+          enterAppWithSession({ label: cred.user.email, email: cred.user.email });
+          showToast(`Signed in as ${cred.user.email}`);
+          return;
+        }
+
+        throw new Error('Invalid credentials');
+      } catch (err) {
+        console.error('Login error:', err);
+        errEl.textContent = 'Invalid email/username or password. Please try again.';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function handleLogout() {
+      if (!confirm('Log out of CLIPPERS FADED POS?')) return;
+      try {
+        sessionStorage.removeItem('cf_auth_session_v1');
+      } catch (_) {}
+      window.appState.currentUser = null;
+      document.getElementById('loginPassword').value = '';
+      document.getElementById('loginErrorMsg').classList.add('hidden');
+
+      const shell = document.getElementById('appShell');
+      shell.classList.add('hidden');
+      shell.classList.remove('flex');
+      document.getElementById('loginScreen').classList.remove('hidden');
+    }
+
+    function verifyOwnerAction(actionLabel) {
+      const cfg = window.appState.pinConfig;
+      if (!cfg || !cfg.enabled) return true;
+      const entered = prompt(`Owner PIN required for: ${actionLabel}\nEnter Owner PIN:`);
+      if (entered === null) return false;
+      if (entered.trim() === cfg.pin) return true;
+      showToast('Incorrect Owner PIN.');
+      return false;
+    }
+
+    function toggleMobileSidebar() {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full');
+      document.getElementById('mobileOverlay').classList.toggle('hidden');
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`panel-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('bg-obsidian', 'text-white', 'shadow-sm');
+        btn.classList.add('text-zinc-600', 'hover:bg-zinc-100');
+        const dot = btn.querySelector('span');
+        if (dot) {
+          dot.classList.remove('bg-gold');
+          dot.classList.add('bg-zinc-300');
+        }
+      });
+
+      const activeBtn = document.getElementById(`nav-${tab}`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-obsidian', 'text-white', 'shadow-sm');
+        activeBtn.classList.remove('text-zinc-600', 'hover:bg-zinc-100');
+        const dot = activeBtn.querySelector('span');
+        if (dot) {
+          dot.classList.remove('bg-zinc-300');
+          dot.classList.add('bg-gold');
+        }
+      }
+
+      const titles = {
+        'quick-log': 'Quick Log',
+        'commission': 'Barber Shop Commission Breakdown',
+        'transactions': "Today's Transaction Log",
+        'archives': 'Daily Archives History'
+      };
+      document.getElementById('pageTitle').textContent = titles[tab] || 'Quick Log';
+
+      if (window.innerWidth < 1024) {
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+        document.getElementById('mobileOverlay').classList.add('hidden');
+      }
+    }
+
+    function openModal(id) {
+      if (id === 'securityModal') {
+        document.getElementById('pinEnabledToggle').checked = Boolean(window.appState.pinConfig.enabled);
+        document.getElementById('ownerPinInput').value = window.appState.pinConfig.pin || '';
+      }
+      const m = document.getElementById(id);
+      if (!m) return;
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      if (!m) return;
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function savePinSettings() {
+      const enabled = document.getElementById('pinEnabledToggle').checked;
+      const pin = document.getElementById('ownerPinInput').value.trim();
+      if (enabled && pin.length < 4) {
+        return showToast('PIN must be at least 4 characters.');
+      }
+      window.appState.pinConfig = { enabled, pin: pin || '1234' };
+      try {
+        localStorage.setItem('cf_pin_v1', JSON.stringify(window.appState.pinConfig));
+      } catch (_) {}
+      closeModal('securityModal');
+      showToast('Owner PIN settings saved.');
+    }
+
+    function selectBarber(id) {
+      window.appState.selectedBarberId = id;
+      renderSelectors();
+    }
+
+    function selectService(id) {
+      window.appState.selectedServiceId = id;
+      renderSelectors();
+    }
+
+    function selectPayment(method) {
+      window.appState.selectedPayment = method;
+      document.querySelectorAll('.pay-btn').forEach(b => {
+        b.className = 'pay-btn py-3 px-4 rounded-xl border border-zinc-200 bg-white text-zinc-700 text-sm font-semibold hover:border-obsidian transition';
+      });
+      const active = document.getElementById(`pay-${method}`);
+      if (active) {
+        active.className = 'pay-btn py-3 px-4 rounded-xl border-2 border-obsidian bg-obsidian text-white text-sm font-semibold transition';
+      }
+    }
+
+    function renderSelectors() {
+      const barberBox = document.getElementById('barberSelector');
+      if (window.appState.barbers.length === 0) {
+        barberBox.innerHTML = `<p class="col-span-full text-xs text-zinc-400">No barbers yet. Click "+ Manage Barbers" in the sidebar.</p>`;
+      } else {
+        if (!window.appState.selectedBarberId || !window.appState.barbers.some(b => b.id === window.appState.selectedBarberId)) {
+          window.appState.selectedBarberId = window.appState.barbers[0].id;
+        }
+        barberBox.innerHTML = window.appState.barbers.map(b => {
+          const active = b.id === window.appState.selectedBarberId;
+          return `
+            <button type="button" onclick="selectBarber('${b.id}')"
+              class="p-3.5 rounded-xl border text-left transition flex items-center justify-between ${
+                active ? 'border-obsidian bg-obsidian text-white' : 'border-zinc-200 bg-white hover:border-obsidian text-obsidian'
+              }">
+              <span class="font-semibold text-sm truncate">${b.name}</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full font-bold ${
+                active ? 'bg-gold text-white' : 'bg-gold-pale text-gold-dark'
+              }">${b.rate}%</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      const serviceBox = document.getElementById('serviceSelector');
+      const services = window.appState.services;
+      if (services.length === 0) {
+        serviceBox.innerHTML = `<p class="col-span-full text-xs text-zinc-400">No services yet. Click "+ Manage Services & Prices" in the sidebar.</p>`;
+      } else {
+        if (!services.some(s => s.id === window.appState.selectedServiceId)) {
+          window.appState.selectedServiceId = services[0].id;
+        }
+        serviceBox.innerHTML = services.map(s => {
+          const active = s.id === window.appState.selectedServiceId;
+          return `
+            <button type="button" onclick="selectService('${s.id}')"
+              class="p-3.5 rounded-xl border text-left transition flex items-center justify-between ${
+                active ? 'border-obsidian bg-obsidian text-white' : 'border-zinc-200 bg-white hover:border-obsidian text-obsidian'
+              }">
+              <span class="text-sm font-medium">${s.name}</span>
+              <span class="font-bold text-sm ${active ? 'text-gold-light' : 'text-obsidian'}">₱${Number(s.price).toLocaleString('en-PH')}</span>
+            </button>
+          `;
+        }).join('');
+      }
+    }
+    window.renderSelectors = renderSelectors;
+
+    function renderDashboard() {
+      const { barbers, services, transactions, expenses, archives } = window.appState;
+      const gross = transactions.reduce((sum, t) => sum + Number(t.price || 0), 0);
+      const cash = transactions.filter(t => t.payment === 'Cash').reduce((sum, t) => sum + Number(t.price || 0), 0);
+      const gcash = transactions.filter(t => t.payment === 'GCash').reduce((sum, t) => sum + Number(t.price || 0), 0);
+      const barberTotal = transactions.reduce((sum, t) => sum + Number(t.barberCut || 0), 0);
+      const shopGross = transactions.reduce((sum, t) => sum + Number(t.shopCut || 0), 0);
+      const expenseTotal = expenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+      const netShop = shopGross - expenseTotal;
+
+      document.getElementById('kpiGross').textContent = formatCurrency(gross);
+      document.getElementById('kpiCount').textContent = `${transactions.length} haircut${transactions.length === 1 ? '' : 's'} logged`;
+      document.getElementById('kpiCash').textContent = `Cash: ${formatCurrency(cash)}`;
+      document.getElementById('kpiGcash').textContent = `GCash: ${formatCurrency(gcash)}`;
+      document.getElementById('kpiBarberTotal').textContent = formatCurrency(barberTotal);
+      document.getElementById('kpiShopNet').textContent = formatCurrency(netShop);
+      document.getElementById('kpiExpenses').textContent = `Expenses: ${formatCurrency(expenseTotal)}`;
+
+      const commGrid = document.getElementById('commissionGrid');
+      commGrid.innerHTML = barbers.map(b => {
+        const bTx = transactions.filter(t => t.barberId === b.id);
+        const bGross = bTx.reduce((s, t) => s + Number(t.price || 0), 0);
+        const bEarned = bTx.reduce((s, t) => s + Number(t.barberCut || 0), 0);
+        const sEarned = bTx.reduce((s, t) => s + Number(t.shopCut || 0), 0);
+        return `
+          <div class="p-5 rounded-2xl border border-zinc-200 bg-zinc-50/60 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h4 class="font-bold text-obsidian">${b.name}</h4>
+                <p class="text-xs text-zinc-500">${bTx.length} clients • ${b.rate}% split</p>
+              </div>
+              <span class="w-9 h-9 rounded-full bg-obsidian text-gold font-bold text-sm flex items-center justify-center">
+                ${b.name.charAt(0).toUpperCase()}
+              </span>
+            </div>
+            <div class="pt-2 border-t border-zinc-200/80 space-y-1 text-xs">
+              <div class="flex justify-between"><span class="text-zinc-500">Total Generated:</span><span class="font-semibold">${formatCurrency(bGross)}</span></div>
+              <div class="flex justify-between"><span class="text-zinc-500">Shop Share:</span><span class="font-semibold">${formatCurrency(sEarned)}</span></div>
+              <div class="flex justify-between text-sm pt-1 font-bold text-gold-dark"><span>Barber Payout:</span><span>${formatCurrency(bEarned)}</span></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const tbody = document.getElementById('transactionTableBody');
+      if (transactions.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-xs text-zinc-400">No transactions recorded for today yet.</td></tr>`;
+      } else {
+        tbody.innerHTML = transactions.map(t => `
+          <tr class="hover:bg-zinc-50">
+            <td class="py-3 px-3 text-xs text-zinc-500 font-mono">${t.time}</td>
+            <td class="py-3 px-3 font-semibold text-obsidian">${t.barberName}</td>
+            <td class="py-3 px-3 text-zinc-600">${t.service}${t.note ? ` <span class="text-[11px] text-zinc-400">(${t.note})</span>` : ''}</td>
+            <td class="py-3 px-3">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${t.payment === 'GCash' ? 'bg-gold-pale text-gold-dark' : 'bg-zinc-100 text-zinc-700'}">
+                ${t.payment}
+              </span>
+            </td>
+            <td class="py-3 px-3 text-right font-semibold">${formatCurrency(t.price)}</td>
+            <td class="py-3 px-3 text-right text-gold-dark font-semibold">${formatCurrency(t.barberCut)}</td>
+            <td class="py-3 px-3 text-right text-zinc-600">${formatCurrency(t.shopCut)}</td>
+            <td class="py-3 px-3 text-center">
+              <button type="button" onclick="deleteTransaction('${t.id}')" class="text-xs text-red-500 hover:underline">Delete</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      const expBox = document.getElementById('expenseList');
+      if (expenses.length === 0) {
+        expBox.innerHTML = `<p class="text-xs text-zinc-400">No shop expenses logged today.</p>`;
+      } else {
+        expBox.innerHTML = expenses.map(e => `
+          <div class="flex items-center justify-between py-2 px-3 rounded-xl bg-zinc-50 border border-zinc-100">
+            <div>
+              <span class="font-medium text-obsidian">${e.item}</span>
+              <span class="text-[11px] text-zinc-400 ml-2">${e.time}</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="font-bold text-red-600">-${formatCurrency(e.amount)}</span>
+              <button type="button" onclick="deleteExpense('${e.id}')" class="text-xs text-zinc-400 hover:text-red-600">&times;</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('barberManageList').innerHTML = barbers.map(b => `
+        <div class="py-2.5 flex items-center justify-between text-sm">
+          <span><strong>${b.name}</strong> (${b.rate}% commission)</span>
+          <button type="button" onclick="removeBarber('${b.id}')" class="text-xs text-red-500 hover:underline">Remove</button>
+        </div>
+      `).join('');
+
+      document.getElementById('serviceManageList').innerHTML = services.map(s => `
+        <div class="py-2.5 flex items-center justify-between gap-2 text-sm">
+          <div class="min-w-0">
+            <p class="font-medium text-obsidian truncate">${s.name}</p>
+            <p class="text-xs text-gold-dark font-semibold">₱${Number(s.price).toLocaleString('en-PH')}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="editServicePrice('${s.id}')" class="text-xs text-obsidian hover:underline">Edit ₱</button>
+            <button type="button" onclick="removeServiceItem('${s.id}')" class="text-xs text-red-500 hover:underline">Delete</button>
+          </div>
+        </div>
+      `).join('');
+
+      const archiveBody = document.getElementById('archiveTableBody');
+      if (!archives || archives.length === 0) {
+        archiveBody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-xs text-zinc-400">No archived days yet.</td></tr>`;
+      } else {
+        archiveBody.innerHTML = archives.map(a => `
+          <tr class="hover:bg-zinc-50">
+            <td class="py-3 px-3 font-mono text-xs font-semibold text-obsidian">${a.date}</td>
+            <td class="py-3 px-3 text-right">${a.totalClients || 0}</td>
+            <td class="py-3 px-3 text-right font-semibold">${formatCurrency(a.totalSales)}</td>
+            <td class="py-3 px-3 text-right text-zinc-600">${formatCurrency(a.totalCash)}</td>
+            <td class="py-3 px-3 text-right text-gold-dark">${formatCurrency(a.totalGcash)}</td>
+            <td class="py-3 px-3 text-right text-red-600">-${formatCurrency(a.totalExpenses)}</td>
+            <td class="py-3 px-3 text-right font-bold text-obsidian">${formatCurrency(a.netShopProfit)}</td>
+          </tr>
+        `).join('');
+      }
+    }
+    window.renderDashboard = renderDashboard;
+
+    async function recordTransaction() {
+      if (window.appState.isSubmittingTx) return;
+      const barber = window.appState.barbers.find(b => b.id === window.appState.selectedBarberId);
+      const service = window.appState.services.find(s => s.id === window.appState.selectedServiceId);
+      if (!barber || !service) return showToast('Please select a barber and service.');
+
+      const btn = document.getElementById('logTxBtn');
+      window.appState.isSubmittingTx = true;
+      if (btn) btn.disabled = true;
+
+      const price = Number(service.price);
+      const barberCut = Math.round(price * (Number(barber.rate) / 100));
+      const shopCut = price - barberCut;
+      const now = new Date();
+      const note = document.getElementById('txNote').value.trim();
+
+      const txData = {
+        barberId: barber.id,
+        barberName: barber.name,
+        service: service.name,
+        price,
+        barberCut,
+        shopCut,
+        payment: window.appState.selectedPayment,
+        note,
+        date: getTodayDateKey(),
+        time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        createdAt: now.getTime()
+      };
+
+      try {
+        if (window.appState.cloudReady && window.appState.cloudHandlers) {
+          await window.appState.cloudHandlers.addTransaction(txData);
+        } else {
+          window.appState.transactions.unshift({ id: 'local-' + Date.now(), ...txData });
+          renderDashboard();
+        }
+        document.getElementById('txNote').value = '';
+        showToast(`Logged: ${service.name} (${barber.name})`);
+      } catch (err) {
+        console.error(err);
+        showToast('Failed to log transaction. Check connection.');
+      } finally {
+        window.appState.isSubmittingTx = false;
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function deleteTransaction(id) {
+      if (!verifyOwnerAction('Delete Transaction')) return;
+      if (!confirm('Delete this transaction record?')) return;
+      if (window.appState.cloudReady && window.appState.cloudHandlers) {
+        await window.appState.cloudHandlers.deleteTransaction(id);
+      } else {
+        window.appState.transactions = window.appState.transactions.filter(t => t.id !== id);
+        renderDashboard();
+      }
+      showToast('Transaction removed.');
+    }
+
+    async function addBarber() {
+      if (!verifyOwnerAction('Add Barber')) return;
+      const name = document.getElementById('newBarberName').value.trim();
+      const rate = Number(document.getElementById('newBarberRate').value);
+      if (!name || rate <= 0 || rate > 100) return showToast('Enter valid barber name and % rate.');
+
+      if (window.appState.cloudReady && window.appState.cloudHandlers) {
+        await window.appState.cloudHandlers.addBarber({ name, rate });
+      } else {
+        window.appState.barbers.push({ id: 'local-b-' + Date.now(), name, rate });
+        renderSelectors();
+        renderDashboard();
+      }
+      document.getElementById('newBarberName').value = '';
+      showToast(`${name} added!`);
+    }
+
+    async function removeBarber(id) {
+      if (!verifyOwnerAction('Remove Barber')) return;
+      if (!confirm('Remove this barber from active roster?')) return;
+      if (window.appState.cloudReady && window.appState.cloudHandlers) {
+        await window.appState.cloudHandlers.removeBarber(id);
+      } else {
+        window.appState.barbers = window.appState.barbers.filter(b => b.id !== id);
+        renderSelectors();
+        renderDashboard();
+      }
+      showToast('Barber removed.');
+    }
+
+    async function addServiceItem() {
+      if (!verifyOwnerAction('Add Service')) return;
+      const name = document.getElementById('newServiceName').value.trim();
+      const price = Number(document.getElementById('newServicePrice').value);
+      if (!name || price <= 0) return showToast('Enter valid service name and price.');
+
+      const payload = { name, price, sortOrder: Date.now() };
+      try {
+        if (window.appState.cloudReady && window.appState.cloudHandlers) {
+          await window.appState.cloudHandlers.addService(payload);
+        } else {
+          window.appState.services.push({ id: 'srv-' + Date.now(), ...payload });
+          renderSelectors();
+          renderDashboard();
+        }
+        document.getElementById('newServiceName').value = '';
+        document.getElementById('newServicePrice').value = '';
+        showToast(`${name} synced across devices.`);
+      } catch (err) {
+        console.error('Error adding service:', err);
+        showToast('Failed to save service. Check Firestore rules.');
+      }
+    }
+
+    async function editServicePrice(id) {
+      if (!verifyOwnerAction('Edit Service Price')) return;
+      const srv = window.appState.services.find(s => s.id === id);
+      if (!srv) return;
+      const nextPrice = prompt(`New price (₱) for "${srv.name}":`, srv.price);
+      if (nextPrice === null) return;
+      const num = Number(nextPrice);
+      if (num <= 0) return showToast('Enter a valid positive price.');
+
+      try {
+        if (window.appState.cloudReady && window.appState.cloudHandlers) {
+          await window.appState.cloudHandlers.updateService(id, { price: num });
+        } else {
+          srv.price = num;
+          renderSelectors();
+          renderDashboard();
+        }
+        showToast('Service price updated.');
+      } catch (err) {
+        console.error('Error updating service:', err);
+        showToast('Failed to update service price.');
+      }
+    }
+
+    async function removeServiceItem(id) {
+      if (!verifyOwnerAction('Delete Service')) return;
+      if (window.appState.services.length <= 1) {
+        return showToast('At least one service must remain.');
+      }
+      if (!confirm('Delete this service from the menu?')) return;
+
+      try {
+        if (window.appState.cloudReady && window.appState.cloudHandlers) {
+          await window.appState.cloudHandlers.removeService(id);
+        } else {
+          window.appState.services = window.appState.services.filter(s => s.id !== id);
+          renderSelectors();
+          renderDashboard();
+        }
+        showToast('Service removed.');
+      } catch (err) {
+        console.error('Error deleting service:', err);
+        showToast('Failed to delete service.');
+      }
+    }
+
+    async function addExpense() {
+      const item = document.getElementById('expenseItem').value.trim();
+      const amount = Number(document.getElementById('expenseAmount').value);
+      if (!item || amount <= 0) return showToast('Enter valid expense details.');
+
+      const now = new Date();
+      const expData = {
+        item,
+        amount,
+        date: getTodayDateKey(),
+        time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+
+      if (window.appState.cloudReady && window.appState.cloudHandlers) {
+        await window.appState.cloudHandlers.addExpense(expData);
+      } else {
+        window.appState.expenses.push({ id: 'local-e-' + Date.now(), ...expData });
+        renderDashboard();
+      }
+      document.getElementById('expenseItem').value = '';
+      document.getElementById('expenseAmount').value = '';
+      closeModal('expenseModal');
+      showToast('Expense recorded.');
+    }
+
+    async function deleteExpense(id) {
+      if (!verifyOwnerAction('Delete Expense')) return;
+      if (!confirm('Delete this expense entry?')) return;
+      if (window.appState.cloudReady && window.appState.cloudHandlers) {
+        await window.appState.cloudHandlers.deleteExpense(id);
+      } else {
+        window.appState.expenses = window.appState.expenses.filter(e => e.id !== id);
+        renderDashboard();
+      }
+      showToast('Expense removed.');
+    }
+
+    function buildClosingText() {
+      const { barbers, transactions, expenses, activeDateKey } = window.appState;
+      const gross = transactions.reduce((s, t) => s + Number(t.price || 0), 0);
+      const cash = transactions.filter(t => t.payment === 'Cash').reduce((s, t) => s + Number(t.price || 0), 0);
+      const gcash = transactions.filter(t => t.payment === 'GCash').reduce((s, t) => s + Number(t.price || 0), 0);
+      const exp = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const shopGross = transactions.reduce((s, t) => s + Number(t.shopCut || 0), 0);
+
+      const lines = [
+        `CLIPPERS FADED BARBER SHOP`,
+        `Daily Closing Report — ${activeDateKey}`,
+        `------------------------------------`,
+        `Total Clients: ${transactions.length}`,
+        `Gross Sales:   ${formatCurrency(gross)}`,
+        `  • Cash:      ${formatCurrency(cash)}`,
+        `  • GCash:     ${formatCurrency(gcash)}`,
+        `------------------------------------`,
+        `BARBER COMMISSIONS:`
+      ];
+
+      barbers.forEach(b => {
+        const earned = transactions.filter(t => t.barberId === b.id).reduce((s, t) => s + Number(t.barberCut || 0), 0);
+        lines.push(`  • ${b.name} (${b.rate}%): ${formatCurrency(earned)}`);
+      });
+
+      lines.push(`------------------------------------`);
+      lines.push(`Shop Gross Share: ${formatCurrency(shopGross)}`);
+      lines.push(`Shop Expenses:   -${formatCurrency(exp)}`);
+      lines.push(`NET SHOP PROFIT:  ${formatCurrency(shopGross - exp)}`);
+      return lines.join('\n');
+    }
+
+    function openClosingModal() {
+      document.getElementById('closingReportText').textContent = buildClosingText();
+      openModal('closingModal');
+    }
+
+    function copyClosingReport() {
+      navigator.clipboard.writeText(buildClosingText());
+      showToast('Closing report copied to clipboard!');
+    }
+
+    async function archiveAndResetDay(dateToArchive) {
+      if (window.appState.cloudReady && window.appState.cloudHandlers) {
+        await window.appState.cloudHandlers.archiveAndResetDay(dateToArchive);
+      } else {
+        const { transactions, expenses } = window.appState;
+        const gross = transactions.reduce((s, t) => s + Number(t.price || 0), 0);
+        const cash = transactions.filter(t => t.payment === 'Cash').reduce((s, t) => s + Number(t.price || 0), 0);
+        const gcash = transactions.filter(t => t.payment === 'GCash').reduce((s, t) => s + Number(t.price || 0), 0);
+        const exp = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+        const shopGross = transactions.reduce((s, t) => s + Number(t.shopCut || 0), 0);
+        if (transactions.length > 0 || expenses.length > 0) {
+          window.appState.archives.unshift({
+            id: 'local-arch-' + Date.now(),
+            date: dateToArchive,
+            totalClients: transactions.length,
+            totalSales: gross,
+            totalCash: cash,
+            totalGcash: gcash,
+            totalExpenses: exp,
+            netShopProfit: shopGross - exp
+          });
+        }
+        window.appState.transactions = [];
+        window.appState.expenses = [];
+        renderDashboard();
+      }
+    }
+
+    async function triggerManualReset() {
+      if (!verifyOwnerAction('Archive & Reset Day')) return;
+      if (!confirm('Archive today\'s summary and reset daily logs to ₱0?')) return;
+      await archiveAndResetDay(window.appState.activeDateKey);
+      closeModal('closingModal');
+      showToast('Day archived and reset to ₱0!');
+    }
+
+    async function performRolloverIfNeeded(currentKey) {
+      const prevKey = window.appState.activeDateKey;
+      if (currentKey === prevKey) return false;
+
+      window.appState.activeDateKey = currentKey;
+      await archiveAndResetDay(prevKey);
+
+      if (window.appState.cloudReady && window.appState.cloudHandlers) {
+        window.appState.cloudHandlers.resubscribeDaily();
+      }
+      showToast(`12:00 AM Auto-Reset & Archive completed for ${prevKey}!`);
+      return true;
+    }
+    window.performRolloverIfNeeded = performRolloverIfNeeded;
+
+    function startClockAndMidnightWatcher() {
+      const tick = async () => {
+        const now = new Date();
+        document.getElementById('currentDateText').textContent = now.toLocaleDateString('en-US', {
+          weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+        });
+
+        const midnight = new Date(now);
+        midnight.setHours(24, 0, 0, 0);
+        const diff = Math.max(0, midnight - now);
+
+        const h = String(Math.floor(diff / 3600000)).padStart(2, '0');
+        const m = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
+        const s = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
+        document.getElementById('midnightCountdown').textContent = `${h}:${m}:${s}`;
+
+        const currentKey = getTodayDateKey();
+        if (currentKey !== window.appState.activeDateKey) {
+          await performRolloverIfNeeded(currentKey);
+        }
+      };
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    if (window.appState.currentUser) {
+      enterAppWithSession(window.appState.currentUser);
+    }
+
+    renderSelectors();
+    renderDashboard();
+    startClockAndMidnightWatcher();
+  </script>
+
+  <!-- Firebase Cloud Sync Module -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import {
+      getAuth, signInAnonymously, signInWithEmailAndPassword
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import {
+      getFirestore, collection, addDoc, deleteDoc, doc, setDoc, updateDoc,
+      onSnapshot, query, where, getDocs, writeBatch
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    // =========================================================================
+    // PALITAN ITO NG SARILI MONG FIREBASE CONFIG MULA SA FIREBASE CONSOLE
+    // =========================================================================
+    const firebaseConfig = {
+  apiKey: "AIzaSyCLHbJ80R0Y8wLbZkeYqHsK7JxdGC6wEKI",
+  authDomain: "clippers-faded-pos.firebaseapp.com",
+  projectId: "clippers-faded-pos",
+  storageBucket: "clippers-faded-pos.firebasestorage.app",
+  messagingSenderId: "51146836927",
+  appId: "1:51146836927:web:893595594972b72e986f0a",
+  measurementId: "G-N5LK9F6PFD"
+};
+
+
+    const dotEl = document.getElementById('syncDot');
+    const labelEl = document.getElementById('syncLabel');
+
+    const hasPlaceholder = Object.values(firebaseConfig).some(
+      v => typeof v === 'string' && v.includes('YOUR_')
+    );
+
+    if (hasPlaceholder) {
+      dotEl.className = 'w-2 h-2 rounded-full bg-red-500';
+      labelEl.textContent = 'Check Firebase Config';
+    } else {
+      try {
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        await signInAnonymously(auth);
+
+        dotEl.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        labelEl.textContent = 'Cloud Synced • Live';
+
+        let unsubTx = null;
+        let unsubExp = null;
+
+        const subscribeDaily = () => {
+          if (unsubTx) unsubTx();
+          if (unsubExp) unsubExp();
+
+          const qTx = query(collection(db, 'transactions'), where('date', '==', window.appState.activeDateKey));
+          unsubTx = onSnapshot(qTx, (snap) => {
+            window.appState.transactions = snap.docs
+              .map(d => ({ id: d.id, ...d.data() }))
+              .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            window.renderDashboard();
+          });
+
+          const qExp = query(collection(db, 'expenses'), where('date', '==', window.appState.activeDateKey));
+          unsubExp = onSnapshot(qExp, (snap) => {
+            window.appState.expenses = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            window.renderDashboard();
+          });
+        };
+
+        // Real-time Barbers sync with deterministic seed IDs
+        onSnapshot(collection(db, 'barbers'), async (snap) => {
+          if (snap.empty) {
+            await setDoc(doc(db, 'barbers', 'default-kuya-ben'), { name: 'Kuya Ben', rate: 50 }, { merge: true });
+            await setDoc(doc(db, 'barbers', 'default-master-jun'), { name: 'Master Jun', rate: 60 }, { merge: true });
+          } else {
+            window.appState.barbers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            window.renderSelectors();
+            window.renderDashboard();
+          }
+        });
+
+        // Real-time Services & Prices sync across all devices
+        onSnapshot(collection(db, 'services'), async (snap) => {
+          if (snap.empty) {
+            const batch = writeBatch(db);
+            DEFAULT_SERVICES.forEach(s => {
+              batch.set(doc(db, 'services', s.id), {
+                name: s.name,
+                price: s.price,
+                sortOrder: s.sortOrder
+              }, { merge: true });
+            });
+            await batch.commit();
+          } else {
+            window.appState.services = snap.docs
+              .map(d => ({ id: d.id, ...d.data() }))
+              .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+            window.renderSelectors();
+            window.renderDashboard();
+          }
+        });
+
+        // Real-time Archives sync
+        onSnapshot(collection(db, 'archives'), (snap) => {
+          window.appState.archives = snap.docs
+            .map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+          window.renderDashboard();
+        });
+
+        window.appState.cloudHandlers = {
+          ensureCloudAuth: async () => {
+            if (!auth.currentUser) {
+              await signInAnonymously(auth);
+            }
+          },
+          signInWithEmail: (email, password) => signInWithEmailAndPassword(auth, email, password),
+          addTransaction: (data) => addDoc(collection(db, 'transactions'), data),
+          deleteTransaction: (id) => deleteDoc(doc(db, 'transactions', id)),
+          addBarber: (data) => addDoc(collection(db, 'barbers'), data),
+          removeBarber: (id) => deleteDoc(doc(db, 'barbers', id)),
+          addService: (data) => addDoc(collection(db, 'services'), data),
+          updateService: (id, data) => updateDoc(doc(db, 'services', id), data),
+          removeService: (id) => deleteDoc(doc(db, 'services', id)),
+          addExpense: (data) => addDoc(collection(db, 'expenses'), data),
+          deleteExpense: (id) => deleteDoc(doc(db, 'expenses', id)),
+          resubscribeDaily: subscribeDaily,
+          archiveAndResetDay: async (dateToArchive) => {
+            const txSnap = await getDocs(query(collection(db, 'transactions'), where('date', '==', dateToArchive)));
+            const expSnap = await getDocs(query(collection(db, 'expenses'), where('date', '==', dateToArchive)));
+
+            const dayTx = txSnap.docs.map(d => d.data());
+            const dayExp = expSnap.docs.map(d => d.data());
+
+            const gross = dayTx.reduce((s, t) => s + Number(t.price || 0), 0);
+            const cash = dayTx.filter(t => t.payment === 'Cash').reduce((s, t) => s + Number(t.price || 0), 0);
+            const gcash = dayTx.filter(t => t.payment === 'GCash').reduce((s, t) => s + Number(t.price || 0), 0);
+            const exp = dayExp.reduce((s, e) => s + Number(e.amount || 0), 0);
+            const shopGross = dayTx.reduce((s, t) => s + Number(t.shopCut || 0), 0);
+
+            if (dayTx.length > 0 || dayExp.length > 0) {
+              await setDoc(doc(db, 'archives', dateToArchive), {
+                date: dateToArchive,
+                totalClients: dayTx.length,
+                totalSales: gross,
+                totalCash: cash,
+                totalGcash: gcash,
+                totalExpenses: exp,
+                netShopProfit: shopGross - exp,
+                archivedAt: Date.now()
+              }, { merge: true });
+            }
+
+            await setDoc(doc(db, 'meta', 'dailyRollover'), {
+              lastArchivedDate: dateToArchive,
+              updatedAt: Date.now()
+            }, { merge: true });
+
+            const batch = writeBatch(db);
+            txSnap.forEach(d => batch.delete(d.ref));
+            expSnap.forEach(d => batch.delete(d.ref));
+            await batch.commit();
+          }
+        };
+
+        // Automatically archive & reset any leftover records from earlier dates
+        const checkStaleDates = async () => {
+          const todayKey = window.getTodayDateKey();
+          const txAllSnap = await getDocs(collection(db, 'transactions'));
+          const expAllSnap = await getDocs(collection(db, 'expenses'));
+          const staleDates = new Set();
+
+          txAllSnap.forEach((d) => {
+            const txDate = d.data()?.date;
+            if (txDate && txDate < todayKey) staleDates.add(txDate);
+          });
+          expAllSnap.forEach((d) => {
+            const expDate = d.data()?.date;
+            if (expDate && expDate < todayKey) staleDates.add(expDate);
+          });
+
+          for (const oldDate of staleDates) {
+            await window.appState.cloudHandlers.archiveAndResetDay(oldDate);
+          }
+        };
+
+        window.appState.cloudReady = true;
+        subscribeDaily();
+        await checkStaleDates();
+      } catch (err) {
+        console.error('Firebase connection error:', err);
+        dotEl.className = 'w-2 h-2 rounded-full bg-red-500';
+        labelEl.textContent = 'Check Firebase Config';
+      }
+    }
+  </script>
+</body>
+</html>
