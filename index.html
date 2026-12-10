@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CLIPPERS FADED — Barbershop POS & Commission Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -398,11 +399,15 @@
         <!-- PANEL 3: TODAY'S TRANSACTION LOG -->
         <div id="panel-transactions" class="tab-panel hidden max-w-5xl mx-auto space-y-6">
           <div class="bg-white rounded-2xl border border-zinc-200 p-6 shadow-2xs">
-            <div class="flex items-center justify-between border-b border-zinc-100 pb-4 mb-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 pb-4 mb-4">
               <div>
                 <h3 class="text-base font-bold text-obsidian">Today's Transaction Log</h3>
                 <p class="text-xs text-zinc-500">Live ledger for the current business day.</p>
               </div>
+              <button type="button" onclick="exportTransactionsToExcel()"
+                class="px-3.5 py-2 rounded-xl bg-obsidian hover:bg-zinc-800 text-white text-xs font-bold uppercase tracking-wider transition flex items-center gap-2 shadow-2xs">
+                <span>Export to Excel (.xlsx)</span>
+              </button>
             </div>
             <div class="overflow-x-auto custom-scroll">
               <table class="w-full text-left border-collapse">
@@ -495,7 +500,13 @@
                 <h3 class="text-base font-bold text-obsidian">Barber Time In &amp; Time Out</h3>
                 <p class="text-xs text-zinc-500">Tap Time In when a barber arrives and Time Out when their shift ends.</p>
               </div>
-              <span id="timeClockDateBadge" class="text-xs font-semibold text-zinc-600 bg-zinc-100 px-3 py-1 rounded-full"></span>
+              <div class="flex items-center gap-2.5">
+                <span id="timeClockDateBadge" class="text-xs font-semibold text-zinc-600 bg-zinc-100 px-3 py-1 rounded-full"></span>
+                <button type="button" onclick="exportTimeLogsToExcel()"
+                  class="px-3.5 py-2 rounded-xl bg-obsidian hover:bg-zinc-800 text-white text-xs font-bold uppercase tracking-wider transition flex items-center gap-2 shadow-2xs">
+                  <span>Export to Excel (.xlsx)</span>
+                </button>
+              </div>
             </div>
 
             <div id="barberTimeClockCards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
@@ -1212,6 +1223,129 @@
         renderTimeClockPanel();
       }
       showToast(`${barberName} Timed Out.`);
+    }
+
+    function ensureXlsxReady() {
+      if (typeof XLSX === 'undefined' || !XLSX.utils) {
+        showToast('Excel exporter is still loading. Please check internet connection and try again.');
+        return false;
+      }
+      return true;
+    }
+
+    function exportTransactionsToExcel() {
+      if (!ensureXlsxReady()) return;
+      const dateKey = window.appState.activeDateKey || getTodayDateKey();
+      const txs = window.appState.transactions || [];
+      const expenses = window.appState.expenses || [];
+
+      const txRows = txs.map((t, idx) => {
+        const invText = t.inventoryAction
+          ? `${t.inventoryAction.mode === 'sold' ? 'Sold' : 'Used'}: ${t.inventoryAction.itemName} (x${t.inventoryAction.qty})`
+          : 'None';
+        return {
+          '#': idx + 1,
+          'Date': t.date || dateKey,
+          'Time': t.time || '',
+          'Barber': t.barberName || '',
+          'Service': t.service || '',
+          'Inventory': invText,
+          'Payment': t.payment || '',
+          'Amount (₱)': Number(t.price || 0),
+          'Barber Cut (₱)': Number(t.barberCut || 0),
+          'Shop Cut (₱)': Number(t.shopCut || 0),
+          'Note': t.note || ''
+        };
+      });
+
+      const gross = txs.reduce((s, t) => s + Number(t.price || 0), 0);
+      const cash = txs.filter(t => t.payment === 'Cash').reduce((s, t) => s + Number(t.price || 0), 0);
+      const gcash = txs.filter(t => t.payment === 'GCash').reduce((s, t) => s + Number(t.price || 0), 0);
+      const barberTotal = txs.reduce((s, t) => s + Number(t.barberCut || 0), 0);
+      const shopCutTotal = txs.reduce((s, t) => s + Number(t.shopCut || 0), 0);
+      const expTotal = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const netProfit = shopCutTotal - expTotal;
+
+      const summaryRows = [
+        { 'Metric': 'Shop', 'Value': 'CLIPPERS FADED BARBER SHOP' },
+        { 'Metric': 'Business Date', 'Value': dateKey },
+        { 'Metric': 'Total Clients / Transactions', 'Value': txs.length },
+        { 'Metric': 'Gross Sales (₱)', 'Value': gross },
+        { 'Metric': 'Cash Total (₱)', 'Value': cash },
+        { 'Metric': 'GCash Total (₱)', 'Value': gcash },
+        { 'Metric': 'Total Barber Payouts (₱)', 'Value': barberTotal },
+        { 'Metric': 'Shop Gross Share (₱)', 'Value': shopCutTotal },
+        { 'Metric': 'Shop Expenses (₱)', 'Value': expTotal },
+        { 'Metric': 'Net Shop Profit (₱)', 'Value': netProfit }
+      ];
+
+      const wb = XLSX.utils.book_new();
+      const wsTx = XLSX.utils.json_to_sheet(
+        txRows.length > 0 ? txRows : [{
+          '#': '', 'Date': dateKey, 'Time': '', 'Barber': '', 'Service': 'No transactions recorded',
+          'Inventory': '', 'Payment': '', 'Amount (₱)': 0, 'Barber Cut (₱)': 0, 'Shop Cut (₱)': 0, 'Note': ''
+        }]
+      );
+      wsTx['!cols'] = [
+        { wch: 5 }, { wch: 12 }, { wch: 11 }, { wch: 18 }, { wch: 28 },
+        { wch: 26 }, { wch: 10 }, { wch: 14 }, { wch: 15 }, { wch: 14 }, { wch: 22 }
+      ];
+      XLSX.utils.book_append_sheet(wb, wsTx, 'Transactions');
+
+      const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
+      wsSummary['!cols'] = [{ wch: 30 }, { wch: 28 }];
+      XLSX.utils.book_append_sheet(wb, wsSummary, 'Daily Summary');
+
+      if (expenses.length > 0) {
+        const expRows = expenses.map((e, i) => ({
+          '#': i + 1,
+          'Date': e.date || dateKey,
+          'Time': e.time || '',
+          'Item / Description': e.item || '',
+          'Amount (₱)': Number(e.amount || 0)
+        }));
+        const wsExp = XLSX.utils.json_to_sheet(expRows);
+        wsExp['!cols'] = [{ wch: 5 }, { wch: 12 }, { wch: 11 }, { wch: 32 }, { wch: 14 }];
+        XLSX.utils.book_append_sheet(wb, wsExp, 'Shop Expenses');
+      }
+
+      XLSX.writeFile(wb, `CLIPPERS_FADED_Transactions_${dateKey}.xlsx`);
+      showToast(`Exported transactions for ${dateKey} to Excel.`);
+    }
+
+    function exportTimeLogsToExcel() {
+      if (!ensureXlsxReady()) return;
+      const todayKey = getTodayDateKey();
+      const todayLogs = (window.appState.timeLogs || []).filter(l => l.date === todayKey);
+
+      const rows = todayLogs.map((l, idx) => {
+        const hoursStr = calcWorkedHours(l.timeInIso, l.timeOutIso);
+        const numericHours = hoursStr.endsWith('h') ? Number(hoursStr.slice(0, -1)) : '';
+        return {
+          '#': idx + 1,
+          'Date': l.date || todayKey,
+          'Barber': l.barberName || '',
+          'Time In': formatTimeLabel(l.timeInIso),
+          'Time Out': l.timeOutIso ? formatTimeLabel(l.timeOutIso) : 'Still On Duty',
+          'Hours Worked': numericHours,
+          'Status': l.timeOutIso ? 'Completed' : 'On Duty'
+        };
+      });
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(
+        rows.length > 0 ? rows : [{
+          '#': '', 'Date': todayKey, 'Barber': 'No time logs recorded',
+          'Time In': '', 'Time Out': '', 'Hours Worked': '', 'Status': ''
+        }]
+      );
+      ws['!cols'] = [
+        { wch: 5 }, { wch: 12 }, { wch: 20 }, { wch: 13 }, { wch: 13 }, { wch: 14 }, { wch: 13 }
+      ];
+      XLSX.utils.book_append_sheet(wb, ws, 'Time In & Out');
+
+      XLSX.writeFile(wb, `CLIPPERS_FADED_TimeClock_${todayKey}.xlsx`);
+      showToast(`Exported Time In / Out logs for ${todayKey} to Excel.`);
     }
 
     function renderTimeClockPanel() {
