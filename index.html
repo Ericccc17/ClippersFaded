@@ -699,6 +699,7 @@
       activeDateKey: getTodayDateKey(),
       pinConfig: loadPinConfig(),
       isSubmittingTx: false,
+      completingBookingIds: [],
       cloudReady: false,
       cloudHandlers: null
     };
@@ -1284,65 +1285,77 @@
     window.renderTimeClockPanel = renderTimeClockPanel;
 
     async function completeBookingAndPay(bookingId) {
+      if (!Array.isArray(window.appState.completingBookingIds)) {
+        window.appState.completingBookingIds = [];
+      }
+      if (window.appState.completingBookingIds.includes(bookingId)) {
+        return;
+      }
+
       const booking = (window.appState.bookings || []).find(b => b.id === bookingId);
       if (!booking) return showToast('Booking not found.');
       if (booking.isPaid || booking.status === 'Completed') {
         return showToast('This booking is already marked Completed & Paid.');
       }
 
-      const paySelect = document.getElementById('bookingPayMethod');
-      const paymentMethod = paySelect ? paySelect.value : 'Cash';
+      if (!window.appState.cloudReady || !window.appState.cloudHandlers) {
+        return showToast('Please wait for Cloud Sync to connect before completing payment.');
+      }
 
-      const barberObj = (window.appState.barbers || []).find(b => b.id === booking.barberId);
-      const barberRate = barberObj ? Number(barberObj.rate || 0) : Number(booking.barberRate || 50);
-
-      const servicePrice = Number(booking.basePrice ?? booking.totalPrice ?? 0);
-      const homeFee = Number(booking.homeFee || 0);
-      const totalPrice = Number(booking.totalPrice ?? (servicePrice + homeFee));
-      const barberCut = Math.round(servicePrice * (barberRate / 100));
-      const shopCut = totalPrice - barberCut;
-
-      const now = new Date();
-      const modeLabel = booking.mode === 'home' ? 'Home Service' : 'In-Shop';
-      const txData = {
-        barberId: booking.barberId,
-        barberName: booking.barberName || (barberObj ? barberObj.name : 'Assigned Barber'),
-        service: `${booking.serviceName} (${modeLabel} Booking ${booking.refCode || ''})`.trim(),
-        price: totalPrice,
-        barberCut,
-        shopCut,
-        payment: paymentMethod,
-        inventoryAction: null,
-        note: `Booking ${booking.refCode || ''} • ${booking.customerName || 'Customer'}${booking.mode === 'home' && booking.address ? ' • ' + booking.address : ''}`,
-        bookingId: booking.id,
-        refCode: booking.refCode || '',
-        date: getTodayDateKey(),
-        time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        createdAt: now.getTime()
-      };
+      window.appState.completingBookingIds.push(bookingId);
+      renderCustomerBookings();
 
       try {
-        if (window.appState.cloudReady && window.appState.cloudHandlers) {
-          await window.appState.cloudHandlers.addTransaction(txData);
-          if (window.appState.cloudHandlers.updateBooking) {
-            await window.appState.cloudHandlers.updateBooking(booking.id, {
-              status: 'Completed',
-              isPaid: true,
-              paidMethod: paymentMethod,
-              paidAt: Date.now()
-            });
-          }
-        } else {
-          window.appState.transactions.unshift({ id: 'local-' + Date.now(), ...txData });
-          booking.status = 'Completed';
-          booking.isPaid = true;
-          booking.paidMethod = paymentMethod;
-          renderDashboard();
+        const paySelect = document.getElementById('bookingPayMethod');
+        const paymentMethod = paySelect ? paySelect.value : 'Cash';
+
+        const barberObj = (window.appState.barbers || []).find(b => b.id === booking.barberId);
+        const barberRate = barberObj ? Number(barberObj.rate || 0) : Number(booking.barberRate || 50);
+
+        const servicePrice = Number(booking.basePrice ?? booking.totalPrice ?? 0);
+        const homeFee = Number(booking.homeFee || 0);
+        const totalPrice = Number(booking.totalPrice ?? (servicePrice + homeFee));
+        const barberCut = Math.round(servicePrice * (barberRate / 100));
+        const shopCut = totalPrice - barberCut;
+
+        const now = new Date();
+        const todayKey = getTodayDateKey();
+        const modeLabel = booking.mode === 'home' ? 'Home Service' : 'In-Shop';
+
+        const txData = {
+          barberId: booking.barberId || '',
+          barberName: booking.barberName || (barberObj ? barberObj.name : 'Assigned Barber'),
+          service: `${booking.serviceName || 'Service'} (${modeLabel} Booking ${booking.refCode || ''})`.trim(),
+          price: totalPrice,
+          barberCut,
+          shopCut,
+          payment: paymentMethod,
+          inventoryAction: null,
+          note: `Booking ${booking.refCode || ''} • ${booking.customerName || 'Customer'}${booking.mode === 'home' && booking.address ? ' • ' + booking.address : ''}`,
+          bookingId: booking.id,
+          refCode: booking.refCode || '',
+          date: todayKey,
+          time: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          createdAt: now.getTime()
+        };
+
+        await window.appState.cloudHandlers.addTransaction(txData);
+        if (window.appState.cloudHandlers.updateBooking) {
+          await window.appState.cloudHandlers.updateBooking(booking.id, {
+            status: 'Completed',
+            isPaid: true,
+            paidMethod: paymentMethod,
+            paidDate: todayKey,
+            paidAt: now.getTime()
+          });
         }
         showToast(`Booking ${booking.refCode || ''} paid (${paymentMethod}) & added to sales!`);
       } catch (err) {
         console.error('Error completing booking payment:', err);
-        showToast('Failed to record booking payment.');
+        showToast('Failed to save transaction to Firestore. Check console/rules.');
+      } finally {
+        window.appState.completingBookingIds = (window.appState.completingBookingIds || []).filter(id => id !== bookingId);
+        renderCustomerBookings();
       }
     }
 
@@ -1369,6 +1382,7 @@
       const listEl = document.getElementById('customerBookingsList');
       const badgeEl = document.getElementById('pendingBookingsBadge');
       const bookings = window.appState.bookings || [];
+      const completingIds = window.appState.completingBookingIds || [];
 
       const pendingCount = bookings.filter(b => b.status !== 'Completed' && b.status !== 'Cancelled' && !b.isPaid).length;
       if (badgeEl) {
@@ -1384,6 +1398,7 @@
       listEl.innerHTML = bookings.map(b => {
         const isDone = b.status === 'Completed' || b.isPaid;
         const isCancelled = b.status === 'Cancelled';
+        const isBusy = completingIds.includes(b.id);
         const isHome = b.mode === 'home';
         const barberObj = (window.appState.barbers || []).find(br => br.id === b.barberId);
         const rate = barberObj ? Number(barberObj.rate || 0) : Number(b.barberRate || 50);
@@ -1425,12 +1440,12 @@
 
               ${!isDone && !isCancelled ? `
                 <div class="flex items-center gap-2">
-                  <button type="button" onclick="completeBookingAndPay('${b.id}')"
-                    class="px-3.5 py-2 rounded-xl bg-gold hover:bg-gold-dark text-white text-xs font-bold uppercase tracking-wider shadow-2xs transition">
-                    Complete &amp; Pay
+                  <button type="button" ${isBusy ? 'disabled' : ''} onclick="completeBookingAndPay('${b.id}')"
+                    class="px-3.5 py-2 rounded-xl bg-gold hover:bg-gold-dark disabled:opacity-60 text-white text-xs font-bold uppercase tracking-wider shadow-2xs transition">
+                    ${isBusy ? 'Saving...' : 'Complete & Pay'}
                   </button>
-                  <button type="button" onclick="cancelBookingItem('${b.id}')"
-                    class="px-3 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold transition">
+                  <button type="button" ${isBusy ? 'disabled' : ''} onclick="cancelBookingItem('${b.id}')"
+                    class="px-3 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-60 text-xs font-semibold transition">
                     Cancel
                   </button>
                 </div>
@@ -2021,18 +2036,31 @@
           if (unsubExp) unsubExp();
 
           const qTx = query(collection(db, 'transactions'), where('date', '==', window.appState.activeDateKey));
-          unsubTx = onSnapshot(qTx, (snap) => {
-            window.appState.transactions = snap.docs
-              .map(d => ({ id: d.id, ...d.data() }))
-              .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-            window.renderDashboard();
-          });
+          unsubTx = onSnapshot(
+            qTx,
+            (snap) => {
+              window.appState.transactions = snap.docs
+                .map(d => ({ id: d.id, ...d.data() }))
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+              window.renderDashboard();
+            },
+            (err) => {
+              console.error('Transactions snapshot error:', err);
+              showToast("Error syncing Today's transactions.");
+            }
+          );
 
           const qExp = query(collection(db, 'expenses'), where('date', '==', window.appState.activeDateKey));
-          unsubExp = onSnapshot(qExp, (snap) => {
-            window.appState.expenses = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            window.renderDashboard();
-          });
+          unsubExp = onSnapshot(
+            qExp,
+            (snap) => {
+              window.appState.expenses = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+              window.renderDashboard();
+            },
+            (err) => {
+              console.error('Expenses snapshot error:', err);
+            }
+          );
         };
 
         onSnapshot(collection(db, 'barbers'), async (snap) => {
