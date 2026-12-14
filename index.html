@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CLIPPERS FADED — Barbershop POS & Commission Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -215,6 +214,14 @@
             <span class="w-2 h-2 rounded-full bg-zinc-300"></span>
             <span>Barber Time In / Out</span>
           </button>
+
+          <button type="button" onclick="switchTab('online-bookings')" id="nav-online-bookings" class="nav-btn w-full flex items-center justify-between gap-2 px-4 py-3 rounded-xl text-sm font-medium text-zinc-600 hover:bg-zinc-100 transition">
+            <span class="flex items-center gap-3">
+              <span class="w-2 h-2 rounded-full bg-zinc-300"></span>
+              <span>Online Bookings</span>
+            </span>
+            <span id="pendingBookingsBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-gold text-white">0</span>
+          </button>
         </nav>
       </div>
 
@@ -399,15 +406,11 @@
         <!-- PANEL 3: TODAY'S TRANSACTION LOG -->
         <div id="panel-transactions" class="tab-panel hidden max-w-5xl mx-auto space-y-6">
           <div class="bg-white rounded-2xl border border-zinc-200 p-6 shadow-2xs">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 pb-4 mb-4">
+            <div class="flex items-center justify-between border-b border-zinc-100 pb-4 mb-4">
               <div>
                 <h3 class="text-base font-bold text-obsidian">Today's Transaction Log</h3>
                 <p class="text-xs text-zinc-500">Live ledger for the current business day.</p>
               </div>
-              <button type="button" onclick="exportTransactionsToExcel()"
-                class="px-3.5 py-2 rounded-xl bg-obsidian hover:bg-zinc-800 text-white text-xs font-bold uppercase tracking-wider transition flex items-center gap-2 shadow-2xs">
-                <span>Export to Excel (.xlsx)</span>
-              </button>
             </div>
             <div class="overflow-x-auto custom-scroll">
               <table class="w-full text-left border-collapse">
@@ -500,13 +503,7 @@
                 <h3 class="text-base font-bold text-obsidian">Barber Time In &amp; Time Out</h3>
                 <p class="text-xs text-zinc-500">Tap Time In when a barber arrives and Time Out when their shift ends.</p>
               </div>
-              <div class="flex items-center gap-2.5">
-                <span id="timeClockDateBadge" class="text-xs font-semibold text-zinc-600 bg-zinc-100 px-3 py-1 rounded-full"></span>
-                <button type="button" onclick="exportTimeLogsToExcel()"
-                  class="px-3.5 py-2 rounded-xl bg-obsidian hover:bg-zinc-800 text-white text-xs font-bold uppercase tracking-wider transition flex items-center gap-2 shadow-2xs">
-                  <span>Export to Excel (.xlsx)</span>
-                </button>
-              </div>
+              <span id="timeClockDateBadge" class="text-xs font-semibold text-zinc-600 bg-zinc-100 px-3 py-1 rounded-full"></span>
             </div>
 
             <div id="barberTimeClockCards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
@@ -523,6 +520,48 @@
                   </tr>
                 </thead>
                 <tbody id="barberTimeLogBody" class="divide-y divide-zinc-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 7: ONLINE BOOKINGS (SYNCED WITH CUSTOMER WEBSITE) -->
+        <div id="panel-online-bookings" class="tab-panel hidden max-w-6xl mx-auto space-y-6">
+          <div class="bg-white rounded-2xl border border-zinc-200 p-6 shadow-2xs space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 pb-4">
+              <div>
+                <h3 class="text-base font-bold text-obsidian">Customer Online Bookings</h3>
+                <p class="text-xs text-zinc-500">View, edit, or change booking status. Setting status to <strong>Completed</strong> or <strong>Cancelled</strong> frees up the time slot on the customer website.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="bookingFilterStatus" onchange="renderOnlineBookingsPanel()"
+                  class="px-3 py-2 rounded-xl border border-zinc-200 bg-white text-xs font-semibold text-obsidian focus:outline-none focus:border-obsidian">
+                  <option value="ALL">All Statuses</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Confirmed">Confirmed</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Cancelled">Cancelled</option>
+                </select>
+                <input id="bookingSearchInput" type="text" oninput="renderOnlineBookingsPanel()" placeholder="Search ref, customer, barber..."
+                  class="px-3.5 py-2 rounded-xl border border-zinc-200 bg-white text-xs text-obsidian focus:outline-none focus:border-obsidian" />
+              </div>
+            </div>
+
+            <div class="overflow-x-auto custom-scroll">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-zinc-200 text-[11px] uppercase tracking-wider text-zinc-400">
+                    <th class="py-3 px-3">Ref</th>
+                    <th class="py-3 px-3">Customer</th>
+                    <th class="py-3 px-3">Service &amp; Mode</th>
+                    <th class="py-3 px-3">Barber</th>
+                    <th class="py-3 px-3">Schedule</th>
+                    <th class="py-3 px-3 text-right">Total</th>
+                    <th class="py-3 px-3">Status</th>
+                    <th class="py-3 px-3 text-center">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="onlineBookingsTableBody" class="divide-y divide-zinc-100 text-sm"></tbody>
               </table>
             </div>
           </div>
@@ -608,6 +647,98 @@
       <div class="flex flex-wrap gap-2">
         <button type="button" onclick="copyClosingReport()" class="flex-1 py-2.5 px-4 rounded-xl bg-obsidian text-white text-xs font-bold">Copy Report</button>
         <button type="button" onclick="triggerManualReset()" class="py-2.5 px-4 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-bold">Archive &amp; Reset Day</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT ONLINE BOOKING -->
+  <div id="editBookingModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-zinc-100 pb-3">
+        <div>
+          <h3 class="font-bold text-obsidian">Edit Online Booking</h3>
+          <p id="editBookingRefLabel" class="text-xs font-mono text-gold-dark font-semibold"></p>
+        </div>
+        <button type="button" onclick="closeModal('editBookingModal')" class="text-zinc-400 hover:text-obsidian text-lg">&times;</button>
+      </div>
+
+      <input type="hidden" id="editBookingId" />
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-1">Customer Name</label>
+          <input id="editBookingCustName" type="text" class="w-full px-3.5 py-2 rounded-xl border border-zinc-200 text-sm focus:outline-none focus:border-obsidian" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-1">Mobile Number</label>
+          <input id="editBookingCustPhone" type="text" class="w-full px-3.5 py-2 rounded-xl border border-zinc-200 text-sm focus:outline-none focus:border-obsidian" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-1">Assigned Barber</label>
+          <select id="editBookingBarber" class="w-full px-3.5 py-2 rounded-xl border border-zinc-200 bg-white text-sm focus:outline-none focus:border-obsidian"></select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-1">Service</label>
+          <select id="editBookingService" class="w-full px-3.5 py-2 rounded-xl border border-zinc-200 bg-white text-sm focus:outline-none focus:border-obsidian"></select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-1">Mode</label>
+          <select id="editBookingMode" class="w-full px-3.5 py-2 rounded-xl border border-zinc-200 bg-white text-sm focus:outline-none focus:border-obsidian">
+            <option value="shop">In-Shop (+₱0)</option>
+            <option value="home">Home Service (+₱150)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-1">Date</label>
+          <input id="editBookingDate" type="date" class="w-full px-3.5 py-2 rounded-xl border border-zinc-200 text-sm focus:outline-none focus:border-obsidian" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-1">Time Slot</label>
+          <select id="editBookingSlot" class="w-full px-3.5 py-2 rounded-xl border border-zinc-200 bg-white text-sm focus:outline-none focus:border-obsidian">
+            <option value="09:00 AM">09:00 AM</option>
+            <option value="10:30 AM">10:30 AM</option>
+            <option value="01:00 PM">01:00 PM</option>
+            <option value="02:30 PM">02:30 PM</option>
+            <option value="04:00 PM">04:00 PM</option>
+            <option value="05:30 PM">05:30 PM</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-1">Booking Status</label>
+          <select id="editBookingStatus" class="w-full px-3.5 py-2 rounded-xl border border-zinc-200 bg-white text-sm font-semibold focus:outline-none focus:border-obsidian">
+            <option value="Pending">Pending</option>
+            <option value="Confirmed">Confirmed</option>
+            <option value="Completed">Completed (Frees Time Slot)</option>
+            <option value="Cancelled">Cancelled (Frees Time Slot)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-1">Address / Location</label>
+          <input id="editBookingAddress" type="text" class="w-full px-3.5 py-2 rounded-xl border border-zinc-200 text-sm focus:outline-none focus:border-obsidian" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-1">Notes</label>
+        <input id="editBookingNotes" type="text" class="w-full px-3.5 py-2 rounded-xl border border-zinc-200 text-sm focus:outline-none focus:border-obsidian" />
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button type="button" onclick="saveEditedBooking()" class="flex-1 py-2.5 rounded-xl bg-obsidian hover:bg-zinc-800 text-white text-xs font-bold uppercase tracking-wider transition">
+          Save Changes
+        </button>
+        <button type="button" onclick="closeModal('editBookingModal')" class="px-4 py-2.5 rounded-xl border border-zinc-200 text-xs font-semibold text-zinc-600 hover:border-obsidian transition">
+          Cancel
+        </button>
       </div>
     </div>
   </div>
@@ -700,6 +831,7 @@
       archives: [],
       inventory: loadInventoryLocal(),
       timeLogs: loadTimeLogsLocal(),
+      bookings: [],
       selectedBarberId: 'default-kuya-ben',
       selectedServiceId: DEFAULT_SERVICES[0].id,
       selectedPayment: 'Cash',
@@ -851,7 +983,8 @@
         'transactions': "Today's Transaction Log",
         'archives': 'Daily Archives History',
         'inventory': 'Shop Inventory',
-        'time-clock': 'Barber Time In / Out'
+        'time-clock': 'Barber Time In / Out',
+        'online-bookings': 'Customer Online Bookings'
       };
       document.getElementById('pageTitle').textContent = titles[tab] || 'Quick Log';
 
@@ -1225,129 +1358,6 @@
       showToast(`${barberName} Timed Out.`);
     }
 
-    function ensureXlsxReady() {
-      if (typeof XLSX === 'undefined' || !XLSX.utils) {
-        showToast('Excel exporter is still loading. Please check internet connection and try again.');
-        return false;
-      }
-      return true;
-    }
-
-    function exportTransactionsToExcel() {
-      if (!ensureXlsxReady()) return;
-      const dateKey = window.appState.activeDateKey || getTodayDateKey();
-      const txs = window.appState.transactions || [];
-      const expenses = window.appState.expenses || [];
-
-      const txRows = txs.map((t, idx) => {
-        const invText = t.inventoryAction
-          ? `${t.inventoryAction.mode === 'sold' ? 'Sold' : 'Used'}: ${t.inventoryAction.itemName} (x${t.inventoryAction.qty})`
-          : 'None';
-        return {
-          '#': idx + 1,
-          'Date': t.date || dateKey,
-          'Time': t.time || '',
-          'Barber': t.barberName || '',
-          'Service': t.service || '',
-          'Inventory': invText,
-          'Payment': t.payment || '',
-          'Amount (₱)': Number(t.price || 0),
-          'Barber Cut (₱)': Number(t.barberCut || 0),
-          'Shop Cut (₱)': Number(t.shopCut || 0),
-          'Note': t.note || ''
-        };
-      });
-
-      const gross = txs.reduce((s, t) => s + Number(t.price || 0), 0);
-      const cash = txs.filter(t => t.payment === 'Cash').reduce((s, t) => s + Number(t.price || 0), 0);
-      const gcash = txs.filter(t => t.payment === 'GCash').reduce((s, t) => s + Number(t.price || 0), 0);
-      const barberTotal = txs.reduce((s, t) => s + Number(t.barberCut || 0), 0);
-      const shopCutTotal = txs.reduce((s, t) => s + Number(t.shopCut || 0), 0);
-      const expTotal = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
-      const netProfit = shopCutTotal - expTotal;
-
-      const summaryRows = [
-        { 'Metric': 'Shop', 'Value': 'CLIPPERS FADED BARBER SHOP' },
-        { 'Metric': 'Business Date', 'Value': dateKey },
-        { 'Metric': 'Total Clients / Transactions', 'Value': txs.length },
-        { 'Metric': 'Gross Sales (₱)', 'Value': gross },
-        { 'Metric': 'Cash Total (₱)', 'Value': cash },
-        { 'Metric': 'GCash Total (₱)', 'Value': gcash },
-        { 'Metric': 'Total Barber Payouts (₱)', 'Value': barberTotal },
-        { 'Metric': 'Shop Gross Share (₱)', 'Value': shopCutTotal },
-        { 'Metric': 'Shop Expenses (₱)', 'Value': expTotal },
-        { 'Metric': 'Net Shop Profit (₱)', 'Value': netProfit }
-      ];
-
-      const wb = XLSX.utils.book_new();
-      const wsTx = XLSX.utils.json_to_sheet(
-        txRows.length > 0 ? txRows : [{
-          '#': '', 'Date': dateKey, 'Time': '', 'Barber': '', 'Service': 'No transactions recorded',
-          'Inventory': '', 'Payment': '', 'Amount (₱)': 0, 'Barber Cut (₱)': 0, 'Shop Cut (₱)': 0, 'Note': ''
-        }]
-      );
-      wsTx['!cols'] = [
-        { wch: 5 }, { wch: 12 }, { wch: 11 }, { wch: 18 }, { wch: 28 },
-        { wch: 26 }, { wch: 10 }, { wch: 14 }, { wch: 15 }, { wch: 14 }, { wch: 22 }
-      ];
-      XLSX.utils.book_append_sheet(wb, wsTx, 'Transactions');
-
-      const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
-      wsSummary['!cols'] = [{ wch: 30 }, { wch: 28 }];
-      XLSX.utils.book_append_sheet(wb, wsSummary, 'Daily Summary');
-
-      if (expenses.length > 0) {
-        const expRows = expenses.map((e, i) => ({
-          '#': i + 1,
-          'Date': e.date || dateKey,
-          'Time': e.time || '',
-          'Item / Description': e.item || '',
-          'Amount (₱)': Number(e.amount || 0)
-        }));
-        const wsExp = XLSX.utils.json_to_sheet(expRows);
-        wsExp['!cols'] = [{ wch: 5 }, { wch: 12 }, { wch: 11 }, { wch: 32 }, { wch: 14 }];
-        XLSX.utils.book_append_sheet(wb, wsExp, 'Shop Expenses');
-      }
-
-      XLSX.writeFile(wb, `CLIPPERS_FADED_Transactions_${dateKey}.xlsx`);
-      showToast(`Exported transactions for ${dateKey} to Excel.`);
-    }
-
-    function exportTimeLogsToExcel() {
-      if (!ensureXlsxReady()) return;
-      const todayKey = getTodayDateKey();
-      const todayLogs = (window.appState.timeLogs || []).filter(l => l.date === todayKey);
-
-      const rows = todayLogs.map((l, idx) => {
-        const hoursStr = calcWorkedHours(l.timeInIso, l.timeOutIso);
-        const numericHours = hoursStr.endsWith('h') ? Number(hoursStr.slice(0, -1)) : '';
-        return {
-          '#': idx + 1,
-          'Date': l.date || todayKey,
-          'Barber': l.barberName || '',
-          'Time In': formatTimeLabel(l.timeInIso),
-          'Time Out': l.timeOutIso ? formatTimeLabel(l.timeOutIso) : 'Still On Duty',
-          'Hours Worked': numericHours,
-          'Status': l.timeOutIso ? 'Completed' : 'On Duty'
-        };
-      });
-
-      const wb = XLSX.utils.book_new();
-      const ws = XLSX.utils.json_to_sheet(
-        rows.length > 0 ? rows : [{
-          '#': '', 'Date': todayKey, 'Barber': 'No time logs recorded',
-          'Time In': '', 'Time Out': '', 'Hours Worked': '', 'Status': ''
-        }]
-      );
-      ws['!cols'] = [
-        { wch: 5 }, { wch: 12 }, { wch: 20 }, { wch: 13 }, { wch: 13 }, { wch: 14 }, { wch: 13 }
-      ];
-      XLSX.utils.book_append_sheet(wb, ws, 'Time In & Out');
-
-      XLSX.writeFile(wb, `CLIPPERS_FADED_TimeClock_${todayKey}.xlsx`);
-      showToast(`Exported Time In / Out logs for ${todayKey} to Excel.`);
-    }
-
     function renderTimeClockPanel() {
       const todayKey = getTodayDateKey();
       const badge = document.getElementById('timeClockDateBadge');
@@ -1548,8 +1558,232 @@
 
       renderInventoryPanel();
       renderTimeClockPanel();
+      renderOnlineBookingsPanel();
     }
     window.renderDashboard = renderDashboard;
+
+    /* ONLINE BOOKINGS MANAGEMENT (VIEW, EDIT, STATUS -> COMPLETED FREES SLOT) */
+    async function updateOnlineBookingStatus(bookingId, newStatus) {
+      const booking = (window.appState.bookings || []).find(b => b.id === bookingId);
+      if (!booking) return;
+
+      try {
+        if (window.appState.cloudReady && window.appState.cloudHandlers && window.appState.cloudHandlers.updateBooking) {
+          await window.appState.cloudHandlers.updateBooking(bookingId, {
+            status: newStatus,
+            updatedAt: Date.now()
+          });
+        } else {
+          booking.status = newStatus;
+          renderOnlineBookingsPanel();
+        }
+        const freedNote = (newStatus === 'Completed' || newStatus === 'Cancelled')
+          ? ` — ${booking.timeSlot} slot is now open again on customer website!`
+          : '';
+        showToast(`Booking ${booking.refCode} updated to ${newStatus}${freedNote}`);
+      } catch (err) {
+        console.error('Failed to update booking status:', err);
+        showToast('Failed to update booking status.');
+      }
+    }
+
+    function openEditBookingModal(bookingId) {
+      const booking = (window.appState.bookings || []).find(b => b.id === bookingId);
+      if (!booking) return;
+
+      document.getElementById('editBookingId').value = booking.id;
+      document.getElementById('editBookingRefLabel').textContent = `Reference: ${booking.refCode || booking.id}`;
+      document.getElementById('editBookingCustName').value = booking.customerName || '';
+      document.getElementById('editBookingCustPhone').value = booking.customerPhone || '';
+      document.getElementById('editBookingMode').value = booking.mode || 'shop';
+      document.getElementById('editBookingDate').value = booking.date || getTodayDateKey();
+      document.getElementById('editBookingSlot').value = booking.timeSlot || '10:30 AM';
+      document.getElementById('editBookingStatus').value = booking.status || 'Pending';
+      document.getElementById('editBookingAddress').value = booking.address || '';
+      document.getElementById('editBookingNotes').value = booking.notes || '';
+
+      const barberSel = document.getElementById('editBookingBarber');
+      barberSel.innerHTML = (window.appState.barbers || []).map(b =>
+        `<option value="${b.id}">${b.name}</option>`
+      ).join('');
+      if (booking.barberId) barberSel.value = booking.barberId;
+
+      const srvSel = document.getElementById('editBookingService');
+      srvSel.innerHTML = (window.appState.services || []).map(s =>
+        `<option value="${s.id}">${s.name} (₱${Number(s.price).toLocaleString('en-PH')})</option>`
+      ).join('');
+      if (booking.serviceId) srvSel.value = booking.serviceId;
+
+      openModal('editBookingModal');
+    }
+
+    async function saveEditedBooking() {
+      const bookingId = document.getElementById('editBookingId').value;
+      const booking = (window.appState.bookings || []).find(b => b.id === bookingId);
+      if (!booking) return;
+
+      const barberId = document.getElementById('editBookingBarber').value;
+      const serviceId = document.getElementById('editBookingService').value;
+      const barber = (window.appState.barbers || []).find(b => b.id === barberId);
+      const service = (window.appState.services || []).find(s => s.id === serviceId);
+      const mode = document.getElementById('editBookingMode').value;
+      const basePrice = service ? Number(service.price || 0) : Number(booking.basePrice || 0);
+      const homeFee = mode === 'home' ? 150 : 0;
+
+      const updates = {
+        customerName: document.getElementById('editBookingCustName').value.trim() || booking.customerName,
+        customerPhone: document.getElementById('editBookingCustPhone').value.trim() || booking.customerPhone,
+        barberId: barber ? barber.id : booking.barberId,
+        barberName: barber ? barber.name : booking.barberName,
+        serviceId: service ? service.id : booking.serviceId,
+        serviceName: service ? service.name : booking.serviceName,
+        mode,
+        basePrice,
+        homeFee,
+        totalPrice: basePrice + homeFee,
+        date: document.getElementById('editBookingDate').value || booking.date,
+        timeSlot: document.getElementById('editBookingSlot').value || booking.timeSlot,
+        status: document.getElementById('editBookingStatus').value || 'Pending',
+        address: document.getElementById('editBookingAddress').value.trim() || (mode === 'home' ? '' : 'Clippers Faded Shop'),
+        notes: document.getElementById('editBookingNotes').value.trim(),
+        updatedAt: Date.now()
+      };
+
+      try {
+        if (window.appState.cloudReady && window.appState.cloudHandlers && window.appState.cloudHandlers.updateBooking) {
+          await window.appState.cloudHandlers.updateBooking(bookingId, updates);
+        } else {
+          Object.assign(booking, updates);
+          renderOnlineBookingsPanel();
+        }
+        closeModal('editBookingModal');
+        showToast(`Saved changes for ${booking.refCode}.`);
+      } catch (err) {
+        console.error('Failed to save edited booking:', err);
+        showToast('Failed to save booking edits.');
+      }
+    }
+
+    async function deleteOnlineBooking(bookingId) {
+      if (!verifyOwnerAction('Delete Online Booking')) return;
+      if (!confirm('Delete this online booking record permanently?')) return;
+
+      try {
+        if (window.appState.cloudReady && window.appState.cloudHandlers && window.appState.cloudHandlers.deleteBooking) {
+          await window.appState.cloudHandlers.deleteBooking(bookingId);
+        } else {
+          window.appState.bookings = (window.appState.bookings || []).filter(b => b.id !== bookingId);
+          renderOnlineBookingsPanel();
+        }
+        showToast('Online booking deleted.');
+      } catch (err) {
+        console.error('Failed to delete booking:', err);
+        showToast('Failed to delete booking.');
+      }
+    }
+
+    function renderOnlineBookingsPanel() {
+      const bookings = window.appState.bookings || [];
+      const pendingCount = bookings.filter(b => (b.status || 'Pending') === 'Pending').length;
+      const badge = document.getElementById('pendingBookingsBadge');
+      if (badge) {
+        if (pendingCount > 0) {
+          badge.textContent = pendingCount;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+
+      const tbody = document.getElementById('onlineBookingsTableBody');
+      if (!tbody) return;
+
+      const filterStatus = document.getElementById('bookingFilterStatus')?.value || 'ALL';
+      const searchQ = (document.getElementById('bookingSearchInput')?.value || '').trim().toLowerCase();
+
+      const filtered = bookings.filter(b => {
+        const st = b.status || 'Pending';
+        if (filterStatus !== 'ALL' && st !== filterStatus) return false;
+        if (!searchQ) return true;
+        return (
+          (b.refCode && b.refCode.toLowerCase().includes(searchQ)) ||
+          (b.customerName && b.customerName.toLowerCase().includes(searchQ)) ||
+          (b.customerPhone && b.customerPhone.toLowerCase().includes(searchQ)) ||
+          (b.barberName && b.barberName.toLowerCase().includes(searchQ)) ||
+          (b.serviceName && b.serviceName.toLowerCase().includes(searchQ))
+        );
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-xs text-zinc-400">No online bookings found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(b => {
+        const st = b.status || 'Pending';
+        const statusSelectClass =
+          st === 'Completed'
+            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+            : st === 'Confirmed'
+              ? 'bg-blue-100 text-blue-800 border-blue-200'
+              : st === 'Cancelled'
+                ? 'bg-red-100 text-red-700 border-red-200'
+                : 'bg-gold-pale text-gold-dark border-gold/40';
+
+        const modeLabel = b.mode === 'home'
+          ? `<span class="inline-block px-2 py-0.5 rounded bg-obsidian text-gold text-[10px] font-bold">HOME SERVICE</span>`
+          : `<span class="inline-block px-2 py-0.5 rounded bg-zinc-100 text-zinc-700 text-[10px] font-bold">IN-SHOP</span>`;
+
+        return `
+          <tr class="hover:bg-zinc-50 align-top">
+            <td class="py-3 px-3 font-mono text-xs font-bold text-obsidian whitespace-nowrap">${b.refCode || '—'}</td>
+            <td class="py-3 px-3">
+              <p class="font-semibold text-obsidian text-xs">${b.customerName || 'Walk-in'}</p>
+              <p class="text-[11px] text-zinc-500">${b.customerPhone || ''}</p>
+              ${b.mode === 'home' && b.address ? `<p class="text-[11px] text-gold-dark mt-0.5">${b.address}</p>` : ''}
+              ${b.notes ? `<p class="text-[11px] text-zinc-400 italic mt-0.5">Note: ${b.notes}</p>` : ''}
+            </td>
+            <td class="py-3 px-3">
+              <p class="text-xs font-medium text-obsidian">${b.serviceName || '—'}</p>
+              <div class="mt-1">${modeLabel}</div>
+            </td>
+            <td class="py-3 px-3 text-xs font-semibold text-obsidian whitespace-nowrap">${b.barberName || '—'}</td>
+            <td class="py-3 px-3 whitespace-nowrap">
+              <p class="text-xs font-semibold text-obsidian">${b.date || '—'}</p>
+              <p class="text-[11px] font-mono text-zinc-500">${b.timeSlot || '—'}</p>
+            </td>
+            <td class="py-3 px-3 text-right font-bold text-xs text-obsidian whitespace-nowrap">${formatCurrency(b.totalPrice)}</td>
+            <td class="py-3 px-3 whitespace-nowrap">
+              <select onchange="updateOnlineBookingStatus('${b.id}', this.value)"
+                class="px-2.5 py-1.5 rounded-lg border text-xs font-bold focus:outline-none ${statusSelectClass}">
+                <option value="Pending" ${st === 'Pending' ? 'selected' : ''}>Pending</option>
+                <option value="Confirmed" ${st === 'Confirmed' ? 'selected' : ''}>Confirmed</option>
+                <option value="Completed" ${st === 'Completed' ? 'selected' : ''}>Completed</option>
+                <option value="Cancelled" ${st === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
+              </select>
+            </td>
+            <td class="py-3 px-3 text-center whitespace-nowrap">
+              <div class="flex items-center justify-center gap-1.5">
+                ${st !== 'Completed' ? `
+                  <button type="button" onclick="updateOnlineBookingStatus('${b.id}', 'Completed')"
+                    class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition" title="Mark Completed & Free Slot">
+                    Done
+                  </button>` : ''}
+                <button type="button" onclick="openEditBookingModal('${b.id}')"
+                  class="px-2.5 py-1 rounded-lg border border-zinc-200 hover:border-obsidian text-obsidian text-[11px] font-semibold transition">
+                  Edit
+                </button>
+                <button type="button" onclick="deleteOnlineBooking('${b.id}')"
+                  class="px-2 py-1 rounded-lg text-red-500 hover:bg-red-50 text-[11px] font-semibold transition">
+                  &times;
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+    window.renderOnlineBookingsPanel = renderOnlineBookingsPanel;
 
     async function recordTransaction() {
       if (window.appState.isSubmittingTx) return;
@@ -2059,6 +2293,13 @@
           window.renderTimeClockPanel();
         });
 
+        onSnapshot(collection(db, 'bookings'), (snap) => {
+          window.appState.bookings = snap.docs
+            .map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          window.renderOnlineBookingsPanel();
+        });
+
         window.appState.cloudHandlers = {
           ensureCloudAuth: async () => {
             if (!auth.currentUser) {
@@ -2080,6 +2321,8 @@
           deleteInventoryItem: (id) => deleteDoc(doc(db, 'inventory', id)),
           addTimeLog: (data) => addDoc(collection(db, 'timeLogs'), data),
           updateTimeLog: (id, data) => updateDoc(doc(db, 'timeLogs', id), data),
+          updateBooking: (id, data) => updateDoc(doc(db, 'bookings', id), data),
+          deleteBooking: (id) => deleteDoc(doc(db, 'bookings', id)),
           resubscribeDaily: subscribeDaily,
           archiveAndResetDay: async (dateToArchive) => {
             const txSnap = await getDocs(query(collection(db, 'transactions'), where('date', '==', dateToArchive)));
